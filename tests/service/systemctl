@@ -1,0 +1,58 @@
+#!/bin/bash
+# Copyright (C) 2026 MechEng70
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Stands in for systemctl in the sandboxes. Like the real one it keeps a link
+# for what starts at login. With /tmp/run-service it also runs the service.
+if [ "$*" = "--user show-environment" ]; then
+  cat /tmp/user-environment 2>/dev/null
+  exit 0
+fi
+echo "$*" >>/tmp/systemctl.log
+if [ -e /tmp/broken-systemctl ]; then
+  echo "Failed to connect to the user manager" >&2
+  exit 1
+fi
+# RuntimeDirectory in the unit: there only while the service runs.
+folder=$XDG_RUNTIME_DIR/inkdock
+wants=$HOME/.config/systemd/user/graphical-session.target.wants
+stop() {
+  [ -e /tmp/run-service ] || return
+  pkill -f "inkdock service"
+  while pgrep -f "inkdock service" >/dev/null; do sleep 0.02; done
+  rm -rf "$folder"
+}
+start() {
+  [ -e /tmp/run-service ] || return
+  mkdir -p "$folder"
+  inkdock service >>/tmp/service.log 2>&1 &
+  for _ in $(seq 100); do
+    gdbus introspect --session --dest org.inkdock.Service --object-path / >/dev/null 2>&1 && return
+    sleep 0.05
+  done
+}
+for word in "$@"; do
+  case $word in
+  enable)
+    mkdir -p "$wants"
+    ln -sf ../inkdock.service "$wants/inkdock.service"
+    ;;
+  disable) rm -f "$wants/inkdock.service" ;;
+  esac
+done
+case " $* " in
+*" reset-failed "*)
+  # The real one forgets a unit that is turned off and did not crash.
+  pgrep -f "inkdock service" >/dev/null || {
+    echo "Failed to reset failed state of unit inkdock.service: Unit inkdock.service not loaded." >&2
+    exit 1
+  }
+  ;;
+*" enable --now "*) start ;;
+*" disable --now "*) stop ;;
+*" restart "*)
+  stop
+  start
+  ;;
+esac
+exit 0

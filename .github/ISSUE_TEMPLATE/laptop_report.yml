@@ -1,0 +1,152 @@
+name: Laptop report (does it work on my model?)
+description: Tell us how InkDock does on another laptop or system, good or bad.
+title: "[Laptop]: "
+labels: ["laptop"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        InkDock is tested on one UX8402VV only, with SELinux and Secure Boot off. Reports from a UX8402VV with both on are very welcome. On other hardware it may not work, and you try it at your own risk. Read "Get it back" in the README first.
+
+        You can fill in this form without installing InkDock.
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Do not attach signed documents, pictures of your signature or sketches with personal content. Remove personal file and folder names. Do not attach files from `~/.local/state/inkdock`.
+
+        These commands only read, and are chosen to leave out serial numbers. Read the output before you paste it.
+
+        System:
+        ```
+        cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name
+        grep PRETTY_NAME /etc/os-release
+        uname -r
+        gnome-shell --version
+        echo "$XDG_SESSION_TYPE"
+        getenforce
+        mokutil --sb-state
+        ```
+
+        Screens (maker and model code only, not the serial number):
+        ```
+        ls /sys/class/backlight/
+        for f in /sys/class/drm/card*-*/edid; do
+          code=$(head -c 12 "$f" | tail -c 4 | od -An -tx1)
+          [ -n "$code" ] && echo "${f%/edid}:$code"
+        done
+        ```
+
+        Cameras (USB ID and product name only):
+        ```
+        for i in /sys/bus/usb/devices/*:*; do
+          [ "$(cat "$i/bInterfaceClass" 2>/dev/null)" = 0e ] || continue
+          d=${i%:*}
+          echo "$(cat "$d/idVendor"):$(cat "$d/idProduct") $(cat "$d/product" 2>/dev/null)"
+        done | sort -u
+        ```
+  - type: textarea
+    id: pens
+    attributes:
+      label: Pen and touch devices
+      description: "Run `grep '^I:.*Vendor=04f3' /proc/bus/input/devices` and paste the result. If nothing shows, say so."
+      render: text
+  - type: input
+    id: model
+    attributes:
+      label: Laptop model
+      placeholder: "ASUSTeK, Zenbook Pro 14 Duo UX8402VV"
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution and version
+      placeholder: Fedora 45
+    validations:
+      required: true
+  - type: input
+    id: gnome
+    attributes:
+      label: GNOME version and session type
+      placeholder: "GNOME 51.2, wayland"
+    validations:
+      required: true
+  - type: textarea
+    id: monitors
+    attributes:
+      label: Monitors
+      description: Which external monitors, and whether a dock is used. Paste the screen command output.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: InkDock version
+      description: "Run `~/.local/bin/inkdock --version` and paste what it says. If you did not install it, say so."
+    validations:
+      required: true
+  - type: dropdown
+    id: override
+    attributes:
+      label: Did you use the model check override?
+      description: "That is `./install.sh --untested-hardware`."
+      options:
+        - "No"
+        - "Yes"
+        - I do not know
+    validations:
+      required: true
+  - type: dropdown
+    id: installed
+    attributes:
+      label: Did you install InkDock?
+      options:
+        - "No, I only collected the information"
+        - "Yes, without the root commands"
+        - "Yes, with the root commands"
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works
+      description: Tick only what you tried.
+      options:
+        - label: Toolbar appears on the lower screen
+        - label: Screen off, and Super+F8 brings it back (only a UX8402VV with Secure Boot off)
+        - label: No Screen button, and the menu says why
+        - label: Brightness
+        - label: Camera off and on
+        - label: Microphone off and on
+        - label: Signing box on the lower screen
+        - label: Sketch pad with the pen
+        - label: Number pad
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you tried and what did not work
+      description: Steps and what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: InkDock status
+      description: "Run `~/.local/bin/inkdock status` and paste what it says."
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Read them first and remove anything personal. Run:
+        `journalctl --user -u inkdock -b -o cat --no-pager`
+        `journalctl -b -o cat --no-pager _COMM=gnome-shell | grep -i -A8 inkdock | sed "s#$HOME#~#g"`
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before you send
+      options:
+        - label: I attached no signed document or signature, and removed personal names from the text and logs.
+          required: true

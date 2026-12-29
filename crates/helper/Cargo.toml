@@ -1,0 +1,17 @@
+[package]
+name = "helper"
+description = "The only part of InkDock that runs as root: fixed actions, no input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "inkdock-helper"
+path = "src/main.rs"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

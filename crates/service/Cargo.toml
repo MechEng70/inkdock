@@ -1,0 +1,26 @@
+[package]
+name = "service"
+description = "InkDock's user service and command line tool"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "inkdock"
+path = "src/main.rs"
+
+[dependencies]
+futures-channel = "0.3"
+futures-util = { version = "0.3", default-features = false }
+gio = "0.22"
+glib = { version = "0.22", features = ["v2_74"] }
+helper = { path = "../helper" }
+libpulse-binding = "2.30"
+rustix = { version = "1", features = ["event", "fs", "net"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

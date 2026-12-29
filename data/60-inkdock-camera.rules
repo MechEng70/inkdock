@@ -1,0 +1,8 @@
+# InkDock: keeps a newly plugged-in camera off while InkDock has the cameras off.
+#
+# It only acts while InkDock's service keeps a marker file in the runtime folder
+# of a logged-in user. It only ever switches off, and only the video part (class
+# 0e) of a USB device. Sound and all other devices are left alone.
+#
+# udev finishes this before it lets users open the new camera.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTR{bInterfaceClass}=="0e", TEST=="/run/user/*/inkdock/camera-off", ATTR{authorized}="0"

@@ -1,0 +1,6 @@
+{
+  "uuid": "probe@inkdock.test",
+  "name": "InkDock test helper",
+  "description": "A finger, a camera and a window list for private test sessions. Never installed.",
+  "shell-version": ["51"]
+}

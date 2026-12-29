@@ -1,0 +1,18 @@
+[package]
+name = "pdf-ink"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ink-core.workspace = true
+qpdf = "0.4"
+rustix = { version = "1", features = ["fs"] }
+
+[dev-dependencies]
+tempfile = "3"
+test-pdfs.workspace = true
+
+[lints]
+workspace = true

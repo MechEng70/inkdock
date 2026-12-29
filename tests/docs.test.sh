@@ -1,0 +1,61 @@
+#!/bin/bash
+# Copyright (C) 2026 MechEng70
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The public documents: every link leads to a file and a heading that exist,
+# nothing is left to decide, and nothing points to a file that stays private.
+set -u
+cd "$(dirname "$0")/.." || exit 1
+private=$(sed -n "s/^left_out='\(.*\)'$/\1/p" scripts/publish-scan.sh)
+[ -n "$private" ] || {
+  echo "FAIL  the list of private files was not found in publish-scan.sh"
+  exit 1
+}
+# shellcheck disable=SC2016 # This is Python, not shell.
+git ls-files -co --exclude-standard | PRIVATE=$private python3 -Ic '
+import os, re, sys
+
+private = re.compile(os.environ["PRIVATE"])
+names = ("tasks.md", "wbs.md", "status.md", "security-review.md", "CLAUDE.md", "remove-dev-tools", "beta-prep/")
+# These two are the scan and its test. They name the private files on purpose.
+scan = ("scripts/publish-scan.sh", "tests/publish-scan.test.sh", "tests/docs.test.sh")
+files = [f for f in sys.stdin.read().split("\n") if f and os.path.isfile(f) and not private.search(f)]
+bad = []
+
+
+def headings(file):
+    text = re.sub(r"(?ms)^```.*?^```", "", open(file).read())
+    found = re.findall(r"(?m)^#+ (.*)$", text)
+    return {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in found}
+
+
+count = 0
+for f in files:
+    try:
+        text = open(f).read()
+    except UnicodeDecodeError:
+        continue
+    if f not in scan:
+        bad += [f"{f}: names {n}, which stays private" for n in names if n in text]
+        if "TO " + "DECIDE" in text:
+            bad.append(f"{f}: something is left to decide")
+    if not f.endswith(".md"):
+        continue
+    for link in re.findall(r"\]\(([^)\s]+)\)", text):
+        if re.match(r"[a-z]+:", link):
+            continue
+        count += 1
+        path, _, heading = link.partition("#")
+        target = os.path.normpath(os.path.join(os.path.dirname(f), path)) if path else f
+        if target not in files:
+            bad.append(f"{f}: {link} leads nowhere")
+        elif heading and heading not in headings(target):
+            bad.append(f"{f}: {link} has no such heading")
+if count < 10:
+    bad.append(f"only {count} links found")
+for line in bad:
+    print("FAIL ", line)
+if not bad:
+    print(f"ok    {count} links, nothing private, nothing left to decide")
+sys.exit(bool(bad))
+'

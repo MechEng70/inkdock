@@ -1,0 +1,17 @@
+#!/bin/bash
+# Copyright (C) 2026 MechEng70
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Stands in for udevadm in the sandbox. Waiting for udev is played here: with
+# /tmp/late-rule, a camera is just being switched off by the rule. Everything
+# else is the real program.
+if [ "$1" = settle ]; then
+  echo "settle $([ -e "$XDG_RUNTIME_DIR/inkdock/camera-off" ] && echo marker || echo none)" >>/tmp/marker.log
+  if [ -e /tmp/late-rule ]; then
+    sleep 0.3
+    echo 0 | tee /sys/bus/usb/devices/3-2.3.4:1.[0-2]/authorized >/dev/null
+    rm /tmp/late-rule
+  fi
+  exit 0
+fi
+exec /usr/local/bin/real-udevadm "$@"

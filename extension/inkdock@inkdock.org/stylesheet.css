@@ -1,0 +1,188 @@
+/* Copyright (C) 2026 MechEng70
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+.inkdock-toolbar {
+  background-color: #1c1c1f;
+  color: #ffffff;
+  padding: 8px;
+  spacing: 8px;
+}
+
+.inkdock-toolbar.at-left {
+  padding-left: 16px;
+}
+
+.inkdock-toolbar.at-right {
+  padding-right: 16px;
+}
+
+.inkdock-row {
+  spacing: 8px;
+}
+
+.inkdock-tab {
+  background-color: rgba(28, 28, 31, 0.85);
+  border: 1px solid #56565d;
+  color: #ffffff;
+  width: 56px;
+  height: 56px;
+}
+
+.inkdock-tab.at-left {
+  border-radius: 0 14px 14px 0;
+}
+
+.inkdock-tab.at-right {
+  border-radius: 14px 0 0 14px;
+}
+
+.inkdock-tab StIcon {
+  icon-size: 24px;
+}
+
+.inkdock-button {
+  background-color: #38383d;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  color: #ffffff;
+  height: 92px;
+  padding: 0 4px;
+  font-weight: bold;
+}
+
+.inkdock-button:hover {
+  background-color: #45454b;
+}
+
+.inkdock-button:focus {
+  border-color: #ffffff;
+}
+
+.inkdock-button:active {
+  background-color: #56565d;
+}
+
+.inkdock-button:insensitive {
+  background-color: #29292c;
+  color: #a0a0a6;
+}
+
+.inkdock-button.is-busy {
+  color: #a0a0a6;
+}
+
+.inkdock-button.is-on {
+  background-color: #1f6b3a;
+}
+
+.inkdock-button.is-open {
+  background-color: #1a4fa3;
+}
+
+.inkdock-button.is-off {
+  background-color: #a32020;
+}
+
+.inkdock-button.is-warning {
+  background-color: #8a5a00;
+}
+
+.inkdock-button StIcon {
+  icon-size: 28px;
+  margin-bottom: 4px;
+}
+
+.inkdock-title {
+  text-align: center;
+}
+
+.inkdock-state {
+  text-align: center;
+  font-weight: normal;
+}
+
+.inkdock-brightness {
+  background-color: #29292c;
+  border-radius: 12px;
+  padding: 10px 12px 4px;
+}
+
+.inkdock-brightness .slider {
+  height: 52px;
+  -barlevel-height: 8px;
+  -barlevel-background-color: #56565d;
+  -barlevel-active-background-color: #ffffff;
+  -slider-handle-radius: 14px;
+  color: #ffffff;
+}
+
+.inkdock-note {
+  color: #ffd479;
+}
+
+.inkdock-status {
+  font-weight: bold;
+}
+
+.inkdock-status StLabel {
+  width: 17em;
+}
+
+.inkdock-pad {
+  background-color: #1c1c1f;
+  border: 1px solid #56565d;
+  border-radius: 14px;
+  color: #ffffff;
+  padding: 8px;
+  spacing: 8px;
+}
+
+.inkdock-pad-top {
+  spacing: 6px;
+}
+
+.inkdock-pad-handle,
+.inkdock-pad-small,
+.inkdock-key {
+  background-color: #38383d;
+  border-radius: 10px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.inkdock-pad-handle {
+  height: 40px;
+  padding-top: 16px;
+  text-align: center;
+}
+
+.inkdock-pad-small {
+  min-width: 56px;
+  height: 56px;
+  padding: 0 10px;
+}
+
+.inkdock-pad-small StIcon {
+  icon-size: 20px;
+}
+
+.inkdock-key {
+  font-size: 20pt;
+  min-height: 80px;
+  min-width: 84px;
+}
+
+.inkdock-key StIcon {
+  icon-size: 32px;
+}
+
+.inkdock-pad-small:hover,
+.inkdock-key:hover {
+  background-color: #45454b;
+}
+
+.inkdock-pad-small:active,
+.inkdock-key:active {
+  background-color: #1f6b3a;
+}

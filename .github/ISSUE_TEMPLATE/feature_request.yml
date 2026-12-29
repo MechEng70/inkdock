@@ -1,0 +1,33 @@
+name: Feature request
+description: Something InkDock could do.
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Do not attach signed documents or signatures. InkDock is run by one person, so not every idea can be built.
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Laptop model
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and GNOME version
+  - type: textarea
+    id: monitors
+    attributes:
+      label: Monitors, if it matters

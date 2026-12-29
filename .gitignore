@@ -1,0 +1,9 @@
+/target/
+node_modules/
+*.swp
+/.snyk-out/
+# A list of everything installed on one person's computer. Kept locally only.
+/docs/packages-before.txt
+/.claude/worktrees/
+__pycache__/
+*.pyc

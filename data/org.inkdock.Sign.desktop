@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=InkDock
+Comment=Sign a PDF or sketch with the pen
+Exec="@PROGRAM@" %F
+Icon=org.inkdock.Sign
+Terminal=false
+StartupNotify=true
+Categories=Office;Viewer;GTK;
+Keywords=pdf;sign;signature;pen;sketch;draw;
+MimeType=application/pdf;
+Actions=sketch;settings;
+
+[Desktop Action sketch]
+Name=Sketch
+Exec=gapplication action org.inkdock.Sign sketch
+
+[Desktop Action settings]
+Name=InkDock Settings
+Exec=gnome-extensions prefs inkdock@inkdock.org

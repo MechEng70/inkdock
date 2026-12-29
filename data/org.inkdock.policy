@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<!-- Each action is tied to one program and one word. Only the person logged in
+     at this computer may use them. -->
+<policyconfig>
+  <vendor>InkDock</vendor>
+  <action id="org.inkdock.screen-check">
+    <description>Check whether the lower screen can be switched</description>
+    <message>Checking the lower screen is only allowed at this computer</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/inkdock/helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">screen-check</annotate>
+  </action>
+  <action id="org.inkdock.screen-on">
+    <description>Turn the lower screen on</description>
+    <message>Turning the lower screen on is only allowed at this computer</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/inkdock/helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">screen-on</annotate>
+  </action>
+  <action id="org.inkdock.screen-off">
+    <description>Turn the lower screen off</description>
+    <message>Turning the lower screen off is only allowed at this computer</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/inkdock/helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">screen-off</annotate>
+  </action>
+  <action id="org.inkdock.camera-on">
+    <description>Turn the cameras on</description>
+    <message>Turning the cameras on is only allowed at this computer</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/inkdock/helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">camera-on</annotate>
+  </action>
+  <action id="org.inkdock.camera-off">
+    <description>Turn the cameras off</description>
+    <message>Turning the cameras off is only allowed at this computer</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/inkdock/helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">camera-off</annotate>
+  </action>
+</policyconfig>

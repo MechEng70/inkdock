@@ -1,0 +1,41 @@
+#!/bin/bash
+# Copyright (C) 2026 MechEng70
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Stands in for pkexec in the sandbox. Also plays the panel: a dark panel
+# disappears as a monitor.
+[ -e /tmp/deny ] && exit 127
+echo "$*" >>/tmp/pkexec.log
+[ -e /tmp/slow ] && sleep 0.3 # As slow as the real one.
+echo "$2 $([ -e "$XDG_RUNTIME_DIR/inkdock/camera-off" ] && echo marker || echo none)" >>/tmp/marker.log
+[ -e /tmp/stuck ] && [ "$2" = camera-off ] && exit 0 # Does nothing at all.
+# The firmware follows the power switch, unless a test gives it an answer.
+power=/sys/class/backlight/asus_screenpad/bl_power
+firmware=/sys/kernel/debug/asus-nb-wmi
+answer() {
+  local state=0x10000
+  [ "$(cat "$power")" = 0 ] && state=0x10001
+  echo "DSTS(0x50031) = $state" >"$firmware/new" && mv "$firmware/new" "$firmware/dsts"
+}
+if [ ! -e /tmp/firmware ]; then
+  answer
+  while sleep 0.02; do answer; done &
+  panel=$!
+fi
+"$@"
+result=$?
+[ -n "${panel:-}" ] && kill "$panel" && wait "$panel" 2>/dev/null
+[ "$result" = 0 ] || exit "$result"
+case $2 in camera-*)
+  bash /tmp/service/cameras settle
+  [ -e /tmp/partial ] && exit 6 # One of the cameras failed.
+  exit 0
+  ;;
+screen-check) exit 0 ;; # Only looks, so the panel stays as it is.
+esac
+edid=/sys/class/drm/card1-DP-1/edid
+if [ "$(cat /sys/class/backlight/asus_screenpad/bl_power)" = 0 ]; then
+  cp /tmp/edid "$edid"
+else
+  : >"$edid"
+fi

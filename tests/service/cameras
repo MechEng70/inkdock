@@ -1,0 +1,74 @@
+#!/bin/bash
+# Copyright (C) 2026 MechEng70
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Plays the kernel for cameras in the sandbox: cameras plug|unplug|settle ...
+usb=/sys/bus/usb/devices
+nodes=/sys/class/video4linux
+
+part() { # part <name> <class> <subclass>
+  mkdir -p "/sys/devices/usb3/$1"
+  ln -sfn "/sys/devices/usb3/$1" "$usb/$1"
+  ln -sfn /sys/bus/usb "$usb/$1/subsystem"
+  echo DEVTYPE=usb_interface >"$usb/$1/uevent"
+  echo "$2" >"$usb/$1/bInterfaceClass"
+  echo "$3" >"$usb/$1/bInterfaceSubClass"
+  echo 1 >"$usb/$1/authorized"
+}
+node() { # node <number> <name> <part or none> <abilities>
+  mkdir -p "$nodes/video$1" /run/udev/data
+  echo "$2" >"$nodes/video$1/name"
+  echo "81:$1" >"$nodes/video$1/dev"
+  [ "$3" = none ] || ln -sfn "$usb/$3" "$nodes/video$1/device"
+  echo "E:ID_V4L_CAPABILITIES=$4" >"/run/udev/data/c81:$1"
+}
+# Picture devices exist only where the part is allowed, as with the real driver.
+# "closed": they are there, but udev has not opened them for the user yet.
+settle() {
+  local number=0 name lock
+  exec {lock}>/tmp/cameras.lock
+  flock "$lock"
+  rm -rf "$nodes"/video[0-8] /dev/video[0-8]
+  for p in 3-8:1.0 3-8:1.2 3-2.3.4:1.0; do
+    if [ "$(cat "$usb/$p/authorized" 2>/dev/null)" = 1 ]; then
+      name=$(cat "$usb/${p%%:*}/product")
+      node "$number" "$name" "$p" :capture:
+      node "$((number + 1))" "$name" "$p" :
+      [ "${1:-}" = closed ] || touch "/dev/video$number" "/dev/video$((number + 1))"
+    fi
+    number=$((number + 2))
+  done
+  exec {lock}>&-
+}
+tell() { python3 -I /tmp/service/uevent.py "$1"; }
+case $1 in
+  plug)
+    mkdir -p "$usb/$2"
+    if [ "$2" = 3-8 ]; then
+      echo "Built-in camera" >"$usb/3-8/product"
+      for i in "0 01" "1 02" "2 01" "3 02"; do part "3-8:1.${i% *}" 0e "${i#* }"; done
+    else
+      echo "Test Webcam" >"$usb/$2/product"
+      for i in "0 0e 01" "1 0e 02" "2 0e 02" "3 01 01" "4 01 02"; do
+        read -r n class sub <<<"$i"
+        part "$2:1.$n" "$class" "$sub"
+      done
+    fi
+    # The kernel tells everyone. Then udev follows the rule, if it is installed,
+    # and only after that it opens the camera and tells everyone again.
+    settle closed
+    tell kernel
+    sleep 0.05
+    if [ -e /etc/udev/rules.d/60-inkdock-camera.rules ]; then
+      for p in "$usb/$2":*; do bash /tmp/service/udev "${p##*/}"; done
+    fi
+    ;;
+  unplug) rm -rf "${usb:?}/$2" "$usb/$2":* /sys/devices/usb3/"$2":* ;;
+  virtual)
+    node 9 "Virtual camera" none :capture:
+    touch /dev/video9
+    ;;
+  no-virtual) rm -rf "$nodes/video9" /dev/video9 ;;
+esac
+settle
+[ "$1" = settle ] || tell udev

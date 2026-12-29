@@ -1,0 +1,17 @@
+#!/bin/bash
+# Copyright (C) 2026 MechEng70
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Plays udev in the sandboxes: udev <part>... Asks the real rule engine what the
+# installed rules do with a new USB part, and does what it says. The engine only
+# simulates, so the fake /sys is written here.
+export SYSTEMD_DEVICE_VERIFY_SYSFS=0
+for part in "$@"; do
+  folder=/sys/bus/usb/devices/$part
+  said=$(udevadm test --action=add --verbose "$folder" 2>&1)
+  echo "$said" >>/tmp/udev.log
+  while IFS=$'\t' read -r value attribute; do
+    echo "$value" >"$folder/$attribute"
+    echo "$part $attribute=$value" >>/tmp/udev-writes
+  done < <(sed -n 's/.*skipping writing "\(.*\)" to sysfs attribute "\(.*\)"\.$/\1\t\2/p' <<<"$said")
+done

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Copyright (C) 2026 MechEng70
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Stands in for the inkdock command. Notes what it was asked, and keeps the
+# link that says whether InkDock starts at login. ~/fail holds an error to give.
+wants=$HOME/config/systemd/user/graphical-session.target.wants
+if [ "$1" = status ]; then
+  cat "$HOME/status"
+  exit 1
+fi
+echo "$*" >>"$HOME/asked"
+if [ -e "$HOME/fail" ]; then
+  cat "$HOME/fail" >&2
+  exit 1
+fi
+case $1 in
+on)
+  mkdir -p "$wants"
+  ln -sf ../inkdock.service "$wants/inkdock.service"
+  ;;
+off) rm -rf "$wants" ;; # systemd removes the empty folder too.
+esac
+exit 0

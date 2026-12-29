@@ -1,0 +1,17 @@
+[Unit]
+Description=InkDock: lower screen, microphone and pen settings
+PartOf=graphical-session.target
+After=graphical-session.target pipewire-pulse.service
+
+[Service]
+Type=dbus
+BusName=org.inkdock.Service
+ExecStart=%h/.local/bin/inkdock service
+Restart=on-failure
+RestartSec=2
+# Holds the marker for the camera rule. systemd removes it when the service
+# stops or crashes, so new cameras are never blocked without InkDock.
+RuntimeDirectory=inkdock
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.inkdock.Sign
+Exec=@PROGRAM@ --gapplication-service

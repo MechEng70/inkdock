@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.inkdock" path="/org/gnome/shell/extensions/inkdock/">
+    <key name="side" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="right"/>
+      </choices>
+      <default>"left"</default>
+      <summary>Toolbar side</summary>
+      <description>Edge of the lower screen where the toolbar is.</description>
+    </key>
+    <key name="show-toolbar" type="b">
+      <default>true</default>
+      <summary>Show the toolbar</summary>
+      <description>Whether the toolbar is on the lower screen.</description>
+    </key>
+    <key name="open-about" type="b">
+      <default>false</default>
+      <summary>Open About</summary>
+      <description>Set by the menu just before it opens Settings, which sets it back.</description>
+    </key>
+    <key name="auto-hide" type="b">
+      <default>false</default>
+      <summary>Auto-hide toolbar</summary>
+      <description>Whether the toolbar slides away while it is not used.</description>
+    </key>
+    <key name="hidden-buttons" type="as">
+      <default>[]</default>
+      <summary>Hidden toolbar buttons</summary>
+      <description>Names from buttons.js that the toolbar leaves out.</description>
+    </key>
+    <key name="show-icon" type="b">
+      <default>true</default>
+      <summary>Show the icon in the top bar</summary>
+      <description>To get a hidden icon back, right-click InkDock in the app grid and choose InkDock Settings.</description>
+    </key>
+    <key name="pad-high-first" type="b">
+      <default>false</default>
+      <summary>7 8 9 on top</summary>
+      <description>Whether the number pad starts with 7 8 9 instead of 1 2 3.</description>
+    </key>
+    <key name="pad-screen" type="s">
+      <choices>
+        <choice value="lower"/>
+        <choice value="main"/>
+      </choices>
+      <default>"lower"</default>
+      <summary>Screen of the number pad</summary>
+      <description>Where the number pad was used last.</description>
+    </key>
+    <key name="pad-place-lower" type="(ii)">
+      <default>(-1, -1)</default>
+      <summary>Place on the lower screen</summary>
+      <description>Where the user put the number pad. Negative if nowhere yet.</description>
+    </key>
+    <key name="pad-place-main" type="(ii)">
+      <default>(-1, -1)</default>
+      <summary>Place on the main screen</summary>
+      <description>Where the user put the number pad. Negative if nowhere yet.</description>
+    </key>
+  </schema>
+</schemalist>
