@@ -27,11 +27,11 @@ A toolbar for the lower screen of the ASUS Zenbook Pro 14 Duo OLED, and a pen ap
 
 ## What it looks like
 
-Taken in a test session with made-up content. The upper part is the main screen, the lower part the lower one.
+Taken in a test session with made-up content. The first two pictures show both screens, each with its name above it. The toolbar is on the lower screen.
 
-![The toolbar on the lower screen, and InkDock's open menu at the top right of the main screen](docs/images/toolbar-and-menu.png)
+![Two screens. Main screen: InkDock's open menu at the top right. Lower screen: the toolbar at the left edge](docs/images/toolbar-and-menu.png)
 
-![A sample PDF on the main screen, and the signing box with a scribble on the lower one](docs/images/signing.png)
+![Two screens. Main screen: a sample PDF. Lower screen: the toolbar at the left edge, and the signing box with a scribble](docs/images/signing.png)
 
 ![The sketch pad on the lower screen, with a drawing of a house and a tree](docs/images/sketch-pad.png)
 
