@@ -1,8 +1,8 @@
 {
   "uuid": "inkdock@inkdock.org",
   "name": "InkDock",
-  "description": "A toolbar for the lower screen, an icon in the top bar, and a signing box that stays on top.",
+  "description": "A toolbar for the lower or the main screen, an icon in the top bar, and a signing box that stays on top.",
   "shell-version": ["51"],
-  "version-name": "0.2.0 beta 1",
+  "version-name": "0.2.0 beta 2",
   "settings-schema": "org.gnome.shell.extensions.inkdock"
 }

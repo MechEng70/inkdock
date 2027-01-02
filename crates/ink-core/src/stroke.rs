@@ -39,6 +39,9 @@ const MIN_SPACING: f64 = 0.01;
 const LIMIT: f64 = 1e9;
 /// Corners of the polygon that stands in for a round pen tip.
 const TIP_SIDES: u32 = 16;
+/// The same at the two ends of a line, where the corners would show when it is
+/// zoomed in. A multiple of the other one, so that neighbours still fit.
+const END_SIDES: u32 = 64;
 
 impl Stroke {
     #[must_use]
@@ -85,9 +88,18 @@ impl Stroke {
         } else {
             tips.windows(2).map(|w| (w[0], w[1])).collect()
         };
+        let last = segments.len().saturating_sub(1);
+        let sides = |is_end| if is_end { END_SIDES } else { TIP_SIDES };
         segments
             .into_iter()
-            .map(|(a, b)| hull(tip_corners(a).chain(tip_corners(b)).collect()))
+            .enumerate()
+            .map(|(i, (a, b))| {
+                let (a, b) = (
+                    tip_corners(a, sides(i == 0)),
+                    tip_corners(b, sides(i == last)),
+                );
+                hull(a.chain(b).collect())
+            })
             // A zero-width stretch has no area to fill.
             .filter(|polygon| polygon.len() >= 3)
             .collect()
@@ -101,6 +113,12 @@ impl Stroke {
             .flatten()
             .map(|p| Rect::from_corners(p, p))
             .reduce(|a, b| a.union(&b))
+    }
+
+    /// The middle of the line that [`Stroke::outline`] fills.
+    #[must_use]
+    pub fn path(&self, style: &PenStyle) -> Vec<Point> {
+        self.tips(style).into_iter().map(|(p, _)| p).collect()
     }
 
     /// Smoothed centre and radius at each reading. The end points do not move.
@@ -150,9 +168,9 @@ impl Stroke {
     }
 }
 
-fn tip_corners((centre, radius): (Point, f64)) -> impl Iterator<Item = Point> {
-    (0..TIP_SIDES).map(move |i| {
-        let angle = std::f64::consts::TAU * f64::from(i) / f64::from(TIP_SIDES);
+fn tip_corners((centre, radius): (Point, f64), sides: u32) -> impl Iterator<Item = Point> {
+    (0..sides).map(move |i| {
+        let angle = std::f64::consts::TAU * f64::from(i) / f64::from(sides);
         Point::new(
             centre.x + radius * angle.cos(),
             centre.y + radius * angle.sin(),
@@ -320,6 +338,28 @@ mod tests {
         assert!(empty.outline(&STYLE).is_empty());
         assert!(Ink::default().is_empty());
         assert_eq!(Ink::default().bounds(&STYLE), None);
+    }
+
+    #[test]
+    fn the_ends_stay_round_when_zoomed_in() {
+        let style = PenStyle {
+            min_width: 20.0,
+            max_width: 20.0,
+        };
+        let line = [0.0, 30.0, 60.0, 90.0].map(|x| (x, 0.0, 1.0));
+        for samples in [&line[..1], &line[..]] {
+            let polygons = stroke(samples).outline(&style);
+            let end = polygons.first().unwrap();
+            let middles = end
+                .iter()
+                .zip(end.iter().cycle().skip(1))
+                .map(|(a, b)| Point::new(f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y)))
+                .filter(|p| p.x < -0.5);
+            for p in middles {
+                // At 400 percent this is a tenth of a pixel.
+                assert!(p.x.hypot(p.y) > 10.0 - 0.025, "a corner shows at {p:?}");
+            }
+        }
     }
 
     #[test]

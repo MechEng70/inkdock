@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        InkDock is tested on one UX8402VV only, with SELinux and Secure Boot off. Reports from a UX8402VV with both on are very welcome. On other hardware it may not work, and you try it at your own risk. Read "Get it back" in the README first.
+        InkDock is tested on one UX8402VV only, with SELinux and Secure Boot off. Reports from a UX8402VV with both on are very welcome. On other hardware it may not work, and you try it at your own risk. Read "Lower screen dark?" in the README first.
 
         You can fill in this form without installing InkDock.
   - type: markdown
@@ -113,13 +113,16 @@ body:
       description: Tick only what you tried.
       options:
         - label: Toolbar appears on the lower screen
+        - label: Toolbar on the main screen, with the tab, a swipe and the mouse at the edge
         - label: Screen off, and Super+F8 brings it back (only a UX8402VV with Secure Boot off)
-        - label: No Screen button, and the menu says why
+        - label: No Screen button, and the menu says why if the laptop has a lower screen
         - label: Brightness
         - label: Camera off and on
         - label: Microphone off and on
-        - label: Signing box on the lower screen
+        - label: Signing box on the lower screen, or on the main screen without one
+        - label: PDF window, writing with the pen and the highlighter, and saving a copy
         - label: Sketch pad with the pen
+        - label: Markup on the main screen
         - label: Number pad
   - type: textarea
     id: steps

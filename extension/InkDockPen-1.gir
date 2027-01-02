@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!--
+Copyright (C) 2026 MechEng70
+SPDX-License-Identifier: GPL-3.0-or-later
+
+GNOME 51 describes clutter_event_get_axes as if it gave one number, so an
+extension cannot read the pressure of the pen. This describes the same function
+of GNOME as what it is, a list. It holds no program. The event is the one of
+Clutter: described here once more, every event in GNOME Shell could lose its
+functions.
+-->
+<repository version="1.2"
+            xmlns="http://www.gtk.org/introspection/core/1.0"
+            xmlns:c="http://www.gtk.org/introspection/c/1.0"
+            xmlns:glib="http://www.gtk.org/introspection/glib/1.0">
+  <include name="Clutter" version="51"/>
+  <namespace name="InkDockPen" version="1"
+             shared-library="libmutter-clutter-51.so.0"
+             c:identifier-prefixes="Clutter" c:symbol-prefixes="clutter">
+    <function name="get_axes" c:identifier="clutter_event_get_axes">
+      <return-value transfer-ownership="none" nullable="1">
+        <array length="1" zero-terminated="0" c:type="gdouble*">
+          <type name="gdouble" c:type="gdouble"/>
+        </array>
+      </return-value>
+      <parameters>
+        <parameter name="event" transfer-ownership="none">
+          <type name="Clutter.Event" c:type="const ClutterEvent*"/>
+        </parameter>
+        <parameter name="n_axes" direction="out" caller-allocates="0" transfer-ownership="full">
+          <type name="guint" c:type="guint*"/>
+        </parameter>
+      </parameters>
+    </function>
+  </namespace>
+</repository>

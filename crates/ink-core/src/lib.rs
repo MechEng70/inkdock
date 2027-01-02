@@ -8,6 +8,8 @@ pub mod geom;
 pub mod placement;
 pub mod sketch;
 pub mod stroke;
+pub mod view;
 
 pub use geom::{Point, Rect};
 pub use stroke::{Ink, PenStyle, Sample, Stroke};
+pub use view::{Side, View};

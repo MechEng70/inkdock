@@ -5,9 +5,13 @@
 # Installs InkDock for this user only. Never uses sudo: the few steps that need
 # root are printed at the end. Undo with ./uninstall.sh
 #
-# --untested-hardware installs on another laptop than the ASUS UX8402VV. InkDock
-# never switches the lower screen there. The other features can be tried.
+# --untested-hardware is for an ASUS laptop with a lower screen that InkDock does
+# not know. InkDock never switches that screen. The other features can be tried.
 set -euo pipefail
+# These can come from outside, and would change what a pattern such as *.xml finds.
+set +f
+shopt -u failglob nullglob nocaseglob
+unset GLOBIGNORE
 
 # Every check comes before the first change, so nothing is left half done.
 stop() {
@@ -52,13 +56,34 @@ is_linux_new_enough() {
 }
 is_linux_new_enough ||
   stop "InkDock needs Linux 7.3.4 or newer. Update Fedora and restart. Nothing was installed."
+# Whether Linux can tell that there is no ASUS lower screen, so that there is nothing
+# to switch. Whatever can't be read counts as one that may have it. Only for this
+# script: the helper switches nothing but the screen of the UX8402VV.
+has_no_lower_screen() {
+  local dmi=/sys/class/dmi/id device vendor board
+  for device in /sys/class/backlight/asus_screenpad /sys/class/backlight/*screenpad* /sys/class/leds/*screenpad*; do
+    if [ -e "$device" ] || [ -L "$device" ]; then return 1; fi
+  done
+  vendor=$(cat "$dmi/sys_vendor" 2>/dev/null) || return 1
+  # Some computers name their real maker only here.
+  board=$(cat "$dmi/board_vendor" 2>/dev/null) || return 1
+  [[ $vendor = *[[:alnum:]]* && $board = *[[:alnum:]]* ]] || return 1
+  vendor="$vendor $board"
+  # Only with this driver would Linux show the lower screen of an ASUS.
+  [[ ${vendor^^} != *ASUS* ]] || [ -e /sys/bus/platform/devices/asus-nb-wmi ]
+}
 choice=${XDG_CONFIG_HOME:-$HOME/.config}/inkdock/untested-hardware
 is_untested=0
+has_lower=1
 if [ "$(cat /sys/class/dmi/id/board_name 2>/dev/null)" != UX8402VV ]; then
-  is_untested=1
-  [ "$is_untested_wanted" = 1 ] || [ -e "$choice" ] ||
-    stop "InkDock is made for the ASUS UX8402VV. This computer is not recognized, so nothing was installed." \
-      "To try anyway: ./install.sh --untested-hardware"
+  if has_no_lower_screen; then
+    has_lower=0
+  else
+    is_untested=1
+    [ "$is_untested_wanted" = 1 ] || [ -e "$choice" ] ||
+      stop "InkDock knows only the lower screen of the ASUS UX8402VV. This computer may have another one, so nothing was installed." \
+        "To try anyway: ./install.sh --untested-hardware"
+  fi
 fi
 # These names end up in commands for root and in other files.
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
@@ -184,13 +209,13 @@ copy() { # copy <from> <name in the extension folder>
 for f in "$here/extension/$uuid"/*.*; do
   [ "${f##*/}" = metadata.json ] || copy "$f" "${f##*/}"
 done
-# About shows which commit was built. A new one alone needs no new login.
+# The menu and About show which commit was built. Until the next login it is the
+# old one, so a new commit alone counts as a change too.
 description=$(sed "s/^  \"version-name\": .*/&\n  \"commit\": \"$commit\",/" "$here/extension/$uuid/metadata.json")
-if ! diff -q <(printf '%s\n' "$description" | grep -v '"commit"') \
-  <(grep -v '"commit"' "$extension/metadata.json" 2>/dev/null) >/dev/null; then
+if [ "$description" != "$(cat "$extension/metadata.json" 2>/dev/null)" ]; then
+  printf '%s\n' "$description" >"$extension/metadata.json"
   is_changed=1
 fi
-printf '%s\n' "$description" >"$extension/metadata.json"
 for f in "$here/extension/$uuid"/schemas/*.xml; do
   copy "$f" "schemas/${f##*/}"
 done
@@ -241,8 +266,15 @@ if [ "$is_off" = 0 ]; then
   systemctl --user restart inkdock.service
 fi
 
-# Super+F8, Super+F4 and Super+F5. The old ones are saved first.
-"$program" shortcuts add
+# Super+F8, Super+F4 and Super+F5, for the lower screen. The old ones are saved
+# first.
+if [ "$has_lower" = 1 ]; then
+  "$program" shortcuts add
+elif [ -e "$choice" ]; then
+  # From when this computer still needed the option.
+  "$program" shortcuts remove || echo "The old shortcuts could not be put back. Set them in Settings, Keyboard, Custom Shortcuts."
+  rm -f -- "$choice"
+fi
 
 # Only a yes changes a pen that works on the other screen. It may be on purpose.
 crossed=$("$program" pens crossed) || crossed=
@@ -271,13 +303,18 @@ if [ "$is_changed" = 1 ]; then
 fi
 
 if [ "$is_untested" = 1 ]; then
-  echo "InkDock will not switch the lower screen on this computer. The other features can be tried."
+  echo "InkDock will not switch the lower screen or change its brightness on this computer. The other features can be tried."
+fi
+what="the lower screen and the cameras"
+if [ "$has_lower" = 0 ]; then
+  what="the cameras"
+  echo "Note: InkDock was tested on the ASUS UX8402VV only. Linux shows no ASUS lower screen on this computer, so the toolbar is on the main screen."
 fi
 
 if [ -n "$unsafe" ]; then
   cat <<T
 
-Switching the lower screen and the cameras needs a program that runs as root.
+Switching $what needs a program that runs as root.
 Other users could replace it here, so the commands to install it are left out:
   $unsafe
 That folder must belong to root, be no link, and be writable by nobody else.
@@ -298,7 +335,7 @@ if cmp -s "$here/data/60-inkdock-camera.rules" "$rule"; then is_rule_there=1; fi
 if [ -n "$open" ] && [ "$is_helper_there$is_rule_there" != 11 ]; then
   cat <<T
 
-Switching the lower screen and the cameras needs a program that runs as root.
+Switching $what needs a program that runs as root.
 Other users could change InkDock's files here, so the commands are left out:
   $open
 Move InkDock to a folder that only you can write to. Then run install.sh again.
@@ -309,7 +346,7 @@ fi
 if [ "$is_helper_there" = 0 ]; then
   cat <<T
 
-Switching the lower screen and the cameras needs root. Run these two commands
+Switching $what needs root. Run these two commands
 yourself:
 
   sudo install -D -o root -g root -m 755 "$built/inkdock-helper" $helper

@@ -16,7 +16,7 @@ use qpdf::{
 };
 
 use crate::{
-    balance::{is_balanced, next_token, shown_text},
+    balance::{is_balanced, is_closed, next_token, shown_text},
     insert::{HIDDEN_FLAGS, Mark, add_to_content},
     open::{PdfError, array, dict, inherited, number, open, rect},
 };
@@ -668,7 +668,7 @@ pub(crate) fn can_add_to(page: &QPdfDictionary) -> bool {
     match page.get("/Contents") {
         Some(_) => page
             .get_page_content_data()
-            .is_ok_and(|data| is_balanced(data.as_ref())),
+            .is_ok_and(|data| is_balanced(data.as_ref()) && is_closed(data.as_ref())),
         None => true,
     }
 }
@@ -791,13 +791,13 @@ fn flags(widget: &QPdfDictionary) -> i64 {
     int(widget, "/F")
 }
 
-fn name(d: &QPdfDictionary, key: &str) -> Option<String> {
+pub(crate) fn name(d: &QPdfDictionary, key: &str) -> Option<String> {
     d.get(key)
         .filter(|v| v.get_type() == QPdfObjectType::Name)
         .map(|v| v.as_name())
 }
 
-fn text(d: &QPdfDictionary, key: &str) -> Option<String> {
+pub(crate) fn text(d: &QPdfDictionary, key: &str) -> Option<String> {
     d.get(key)
         .filter(|v| v.get_type() == QPdfObjectType::String)
         .map(|v| v.as_string())

@@ -184,6 +184,8 @@ pub fn open(
             let state = state.clone();
             move || !state.ink.borrow().is_empty()
         }),
+        // Nothing can be out of sight, so the ink stays where it is.
+        keeps_middle: false,
     });
 
     pen::attach(&area, &state.guard, {
@@ -300,7 +302,7 @@ fn paint(cr: &cairo::Context, w: f64, h: f64, state: &State) -> Result<(), cairo
     cr.set_source_rgb(0.04, 0.04, 0.16);
     cr.save()?;
     cr.translate(shift.x, shift.y);
-    cr.scale(state.paper.zoom(), state.paper.zoom());
+    cr.scale(state.paper.scale(), state.paper.scale());
     fill(cr, &ink.outline(&state.style))?;
     cr.restore()?;
     state
@@ -310,6 +312,12 @@ fn paint(cr: &cairo::Context, w: f64, h: f64, state: &State) -> Result<(), cairo
 
 /// Fills shapes with the current colour.
 pub fn fill(cr: &cairo::Context, shapes: &[Vec<Point>]) -> Result<(), cairo::Error> {
+    add_shapes(cr, shapes);
+    cr.fill()
+}
+
+/// Adds shapes to what is filled next.
+pub fn add_shapes(cr: &cairo::Context, shapes: &[Vec<Point>]) {
     for shape in shapes {
         for (i, p) in shape.iter().enumerate() {
             if i == 0 {
@@ -320,12 +328,51 @@ pub fn fill(cr: &cairo::Context, shapes: &[Vec<Point>]) -> Result<(), cairo::Err
         }
         cr.close_path();
     }
-    cr.fill()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Where the pieces of a line meet, its soft edge must not be painted twice, or
+    /// there are dots. The signature, the sketch pad and its pictures all use `fill`.
+    #[test]
+    fn the_pieces_of_a_line_do_not_show() {
+        let painted = |radius: f64, pieces: u32| {
+            let mut ink = Ink::default();
+            let mut stroke = ink_core::Stroke::new();
+            for i in 0..=pieces {
+                let part = f64::from(i) / f64::from(pieces);
+                stroke.push(Sample {
+                    x: 10.3 + 200.6 * part,
+                    y: 12.7 + 54.5 * part,
+                    pressure: 0.5,
+                });
+            }
+            ink.strokes.push(stroke);
+            let style = PenStyle {
+                min_width: 2.0 * radius,
+                max_width: 2.0 * radius,
+            };
+            let mut surface = cairo::ImageSurface::create(cairo::Format::ARgb32, 240, 90).unwrap();
+            let cr = cairo::Context::new(&surface).unwrap();
+            fill(&cr, &ink.outline(&style)).unwrap();
+            drop(cr);
+            surface.data().unwrap().to_vec()
+        };
+        for radius in [0.8, 1.5, 3.0, 8.0] {
+            let whole = painted(radius, 1);
+            for pieces in [45, 350] {
+                let most = whole
+                    .iter()
+                    .zip(painted(radius, pieces))
+                    .map(|(a, b)| a.abs_diff(b))
+                    .max();
+                // The tips have corners, so a piece is a little narrower.
+                assert!(most < Some(40), "{radius} {pieces}: {most:?}");
+            }
+        }
+    }
     use crate::pen::Phase;
     use ink_core::Sample;
 
@@ -400,7 +447,11 @@ mod tests {
         assert!(s.ink.borrow().clone() == before);
         assert_eq!(s.paper.shift(), Point::default());
         let bounds = s.ink.borrow().bounds(&s.style);
-        assert!(s.paper.hidden(bounds.as_ref()).right);
+        assert!(
+            s.paper
+                .view()
+                .hides(ink_core::Side::Right, &bounds.unwrap())
+        );
         // From the left, the ink moves in the box and so not on the screen.
         s.paper.hold(true, false);
         s.paper.resized(350.0, 100.0);

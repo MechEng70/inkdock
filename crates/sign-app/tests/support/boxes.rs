@@ -57,7 +57,7 @@ pub fn probe(method: &str, args: Option<glib::Variant>) -> glib::Variant {
 }
 
 /// Runs the main loop for a moment.
-fn pause(ms: u64) {
+pub fn pause(ms: u64) {
     let start = Instant::now();
     while start.elapsed() < Duration::from_millis(ms) {
         super::pump();
@@ -72,6 +72,27 @@ pub fn finger(from: (f64, f64), to: (f64, f64)) {
 /// Two fingers next to each other.
 pub fn two_fingers(from: (f64, f64), to: (f64, f64)) {
     touch_with("Fingers", from, to);
+}
+
+/// Two fingers, each on its own way. Both go in small steps.
+pub fn pinch(a: [(f64, f64); 2], b: [(f64, f64); 2]) {
+    let touch = |what: &str, a: (f64, f64), b: (f64, f64)| {
+        probe("Pinch", Some((what, a.0, a.1, b.0, b.1).to_variant()));
+    };
+    let at = |way: [(f64, f64); 2], t: f64| {
+        let [from, to] = way;
+        (from.0 + (to.0 - from.0) * t, from.1 + (to.1 - from.1) * t)
+    };
+    touch("down", a[0], b[0]);
+    pause(100);
+    for i in 1..=16 {
+        let t = f64::from(i) / 16.0;
+        touch("move", at(a, t), at(b, t));
+        pause(15);
+    }
+    pause(50);
+    touch("up", a[1], b[1]);
+    pause(100);
 }
 
 fn touch_with(method: &str, from: (f64, f64), to: (f64, f64)) {

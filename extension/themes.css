@@ -1,0 +1,813 @@
+/* Copyright (C) 2026 MechEng70
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* The look of the toolbar and the number pad. GNOME Shell does not know var(),
+ * so scripts/stylesheet.py turns this into the stylesheet.css it loads, and into
+ * rules.js for the looks that paint.js works out. Change only this file, then
+ * run the script.
+ *
+ * Every color is one of the names below, and every theme has all names. Sizes
+ * are the same in all themes. While a button is down, --sink moves what is on
+ * it, and the -down heights are smaller by the same amount. If a theme has more
+ * than one block, the later one counts more.
+ */
+
+/* What a theme has if it does not say otherwise. */
+.inkdock-look {
+  --note-field: transparent;
+  --panel-text: var(--text);
+  --panel-side: 2px;
+  --panel-below: 0;
+  --panel-shadow: none;
+  --panel-idle: var(--panel);
+  --panel-idle-edge: var(--panel-edge);
+  --panel-idle-text: var(--panel-text);
+  --panel-idle-opacity: 100;
+  --track-idle: var(--track);
+  --hint-field: transparent;
+  --hint-text: var(--text);
+  --focus-shadow: var(--shadow);
+  --tab-text: var(--text);
+  --tab-edge: var(--line);
+  --button-text: var(--text);
+  --active-text: var(--text);
+  --down-icon: inherit;
+  --glow: none;
+  --bar-glow: var(--glow);
+  --down-glow: none;
+  --on: #1f6b3a;
+  --off: #a32020;
+  --open: #1a4fa3;
+  --warning: #8a5a00;
+  --on-down: var(--on);
+  --off-down: var(--off);
+  --open-down: var(--open);
+  --warning-down: var(--warning);
+  --on-edge: var(--edge);
+  --off-edge: var(--edge);
+  --open-edge: var(--edge);
+  --warning-edge: var(--edge);
+  --on-icon: inherit;
+  --off-icon: inherit;
+  --open-icon: inherit;
+  --warning-icon: inherit;
+  --state-text: #ffffff;
+  --state-busy-text: #e6e6ea;
+  --state-down-text: var(--state-text);
+  --state-glow: var(--glow);
+  --open-text: var(--state-text);
+  --open-down-text: var(--state-down-text);
+  --open-glow: var(--glow);
+  --radius: 12px;
+  --key-radius: 10px;
+  --pad-radius: 14px;
+}
+
+.inkdock-look-dark,
+.inkdock-look-glass-dark,
+.inkdock-look-glass-dark-over {
+  --bar: #1c1c1f;
+  --text: #ffffff;
+  --note: #ffd479;
+  --line: #56565d;
+  --tab: rgba(28, 28, 31, 0.85);
+  --panel: #29292c;
+  --panel-edge: transparent;
+  --track: #56565d;
+  --handle: #38383d;
+  --button: #38383d;
+  --hover: #45454b;
+  --active: #56565d;
+  --busy-text: #ccccd0;
+  --disabled: #29292c;
+  --disabled-text: #a0a0a6;
+  --disabled-edge: transparent;
+  --focus: #ffffff;
+  --key-active: #1f6b3a;
+  --key-active-text: #ffffff;
+  --edge: transparent;
+  --edge-down: transparent;
+  --edge-side: 2px;
+  --below: 0;
+  --button-side: 4px;
+  --small-side: 8px;
+  --key-side: 0;
+  --shadow: none;
+  --sink: 0;
+  --button-down: 92px;
+  --small-down: 52px;
+  --key-down: 76px;
+}
+
+.inkdock-look-light {
+  --bar: #f2f2f5;
+  --text: #1c1c1f;
+  --note: #7a4a00;
+  --line: #8a8a94;
+  --tab: rgba(242, 242, 245, 0.9);
+  --panel: #e4e4e9;
+  --panel-edge: transparent;
+  --track: #a4a4ae;
+  --handle: #d8d8df;
+  --button: #d8d8df;
+  --hover: #cbcbd3;
+  --active: #b8b8c2;
+  --busy-text: #44444b;
+  --disabled: #e8e8ec;
+  --disabled-text: #5f5f68;
+  --disabled-edge: transparent;
+  --focus: #1c1c1f;
+  --key-active: #1f6b3a;
+  --key-active-text: #ffffff;
+  --edge: transparent;
+  --edge-down: transparent;
+  --edge-side: 2px;
+  --below: 0;
+  --button-side: 4px;
+  --small-side: 8px;
+  --key-side: 0;
+  --shadow: none;
+  --sink: 0;
+  --button-down: 92px;
+  --small-down: 52px;
+  --key-down: 76px;
+}
+
+.inkdock-look-raised-dark {
+  --bar: #232327;
+  --text: #ffffff;
+  --note: #ffd479;
+  --line: #56565d;
+  --tab: rgba(35, 35, 39, 0.85);
+  --panel: #1b1b1e;
+  --panel-edge: transparent;
+  --track: #56565d;
+  --handle: #303035;
+  --button: #414147;
+  --hover: #4a4a51;
+  --active: #303035;
+  --busy-text: #bebec4;
+  --disabled: #2c2c30;
+  --disabled-text: #a4a4aa;
+  --disabled-edge: transparent;
+  --focus: #ffffff;
+  --key-active: #303035;
+  --key-active-text: #ffffff;
+  --edge: rgba(255, 255, 255, 0.26);
+  --edge-down: rgba(0, 0, 0, 0.5);
+  --edge-side: 0;
+  --below: 2px;
+  --button-side: 6px;
+  --small-side: 10px;
+  --key-side: 2px;
+  --shadow: 0 3px 2px rgba(0, 0, 0, 0.6);
+  --sink: 4px;
+  --button-down: 88px;
+  --small-down: 48px;
+  --key-down: 72px;
+}
+
+.inkdock-look-raised-light {
+  --bar: #e2e2e7;
+  --text: #1c1c1f;
+  --note: #6e4200;
+  --line: #8a8a94;
+  --tab: rgba(226, 226, 231, 0.9);
+  --panel: #d6d6dc;
+  --panel-edge: transparent;
+  --track: #9a9aa4;
+  --handle: #d6d6dc;
+  --button: #f3f3f6;
+  --hover: #fafafc;
+  --active: #cfcfd7;
+  --busy-text: #54545c;
+  --disabled: #dadae0;
+  --disabled-text: #56565f;
+  --disabled-edge: transparent;
+  --focus: #1c1c1f;
+  --key-active: #cfcfd7;
+  --key-active-text: #1c1c1f;
+  --edge: rgba(255, 255, 255, 0.5);
+  --edge-down: rgba(0, 0, 0, 0.3);
+  --edge-side: 0;
+  --below: 2px;
+  --button-side: 6px;
+  --small-side: 10px;
+  --key-side: 2px;
+  --shadow: 0 3px 2px rgba(0, 0, 0, 0.36);
+  --sink: 4px;
+  --button-down: 88px;
+  --small-down: 48px;
+  --key-down: 72px;
+}
+
+/* Dark, but its background can be seen through. That can then look like any of
+ * the buttons, so each of them has a lighter edge. */
+.inkdock-look-glass-dark,
+.inkdock-look-glass-dark-over {
+  --note-field: #29292c;
+  --panel-edge: #606064;
+  --disabled-edge: #545456;
+  --edge: #606064;
+  --edge-down: #9a9a9e;
+  --on-edge: #558f69;
+  --off-edge: #bd5e5e;
+  --open-edge: #5179b9;
+  --warning-edge: #ab8847;
+}
+
+.inkdock-look-glass-dark {
+  --bar: rgba(28, 28, 31, 0.6);
+}
+
+/* Over windows: the number pad, and a toolbar that hides by itself. */
+.inkdock-look-glass-dark-over {
+  --bar: rgba(28, 28, 31, 0.8);
+}
+
+/* Its buttons are clear, so the words have a soft edge, and on, off and a warning
+ * have a colored line. */
+.inkdock-look-outline,
+.inkdock-look-outline-over {
+  --button-text: #ffffff;
+  --active-text: #000000;
+  --down-icon: #000000;
+  --glow: 0 0 4px #000000;
+  --bar-glow: 0 0 4px #000000;
+  --down-glow: 0 0 4px #a6a6a6;
+  --on: transparent;
+  --off: transparent;
+  --open: #ffffff;
+  --warning: transparent;
+  --on-down: #a6a6a6;
+  --off-down: #a6a6a6;
+  --open-down: #a6a6a6;
+  --warning-down: #a6a6a6;
+  --on-edge: #62e08f;
+  --off-edge: #ff9a92;
+  --open-edge: #ffffff;
+  --warning-edge: #ffc45c;
+  --on-icon: #62e08f;
+  --off-icon: #ff9a92;
+  --warning-icon: #ffc45c;
+  --state-busy-text: #e6e6e6;
+  --state-down-text: #000000;
+  --state-glow: 0 0 4px #000000;
+  --open-text: #38383d;
+  --open-down-text: #000000;
+  --open-glow: 0 0 4px #ffffff;
+  --text: #ffffff;
+  --note: #ffffff;
+  --line: #99999a;
+  --panel: transparent;
+  --panel-edge: #d2d2d2;
+  --track: rgba(255, 255, 255, 0.35);
+  --handle: transparent;
+  --button: transparent;
+  --active: #a6a6a6;
+  --busy-text: #e6e6e6;
+  --disabled: transparent;
+  --disabled-text: #e6e6e6;
+  --disabled-edge: #828284;
+  --focus: #ffe14d;
+  --key-active: #a6a6a6;
+  --key-active-text: #000000;
+  --edge: #d2d2d2;
+  --edge-down: #000000;
+  --edge-side: 2px;
+  --below: 0px;
+  --button-side: 4px;
+  --small-side: 8px;
+  --key-side: 0px;
+  --shadow: none;
+  --sink: 0px;
+  --button-down: 92px;
+  --small-down: 52px;
+  --key-down: 76px;
+}
+
+.inkdock-look-outline {
+  --bar: rgba(28, 28, 31, 0.6);
+  --tab: rgba(28, 28, 31, 0.6);
+  --hover: rgba(47, 47, 51, 0.15);
+}
+
+.inkdock-look-outline-over {
+  --bar: rgba(28, 28, 31, 0.84);
+  --tab: rgba(28, 28, 31, 0.84);
+  --hover: rgba(56, 56, 61, 0.15);
+}
+
+/* For GNOME's high contrast setting, whatever theme is chosen. */
+.inkdock-look-high-contrast {
+  --bar: #000000;
+  --text: #ffffff;
+  --note: #ffe14d;
+  --line: #ffffff;
+  --tab: #000000;
+  --panel: #000000;
+  --panel-edge: #ffffff;
+  --track: #767676;
+  --handle: #000000;
+  --button: #000000;
+  --hover: #333333;
+  --active: #4d4d4d;
+  --busy-text: #cccccc;
+  --disabled: #000000;
+  --disabled-text: #cccccc;
+  --disabled-edge: #8c8c8c;
+  --focus: #ffe14d;
+  --on: #004d1a;
+  --off: #7a0000;
+  --open: #003a8c;
+  --warning: #5c3b00;
+  --key-active: #ffffff;
+  --key-active-text: #000000;
+  --edge: #ffffff;
+  --edge-down: #ffffff;
+  --edge-side: 2px;
+  --below: 0;
+  --button-side: 4px;
+  --small-side: 8px;
+  --key-side: 0;
+  --shadow: none;
+  --sink: 0;
+  --button-down: 92px;
+  --small-down: 52px;
+  --key-down: 76px;
+}
+
+.inkdock-toolbar {
+  background-color: var(--bar);
+  color: var(--text);
+  text-shadow: var(--bar-glow);
+}
+
+/* Lower rows, if there are many buttons. The places and sizes of the buttons come
+ * from layout.js. */
+.inkdock-toolbar.is-short .inkdock-button {
+  font-size: 0.92em;
+}
+
+.inkdock-toolbar.is-short .inkdock-button StIcon {
+  icon-size: 24px;
+  margin-bottom: 2px;
+}
+
+.inkdock-toolbar.is-low .inkdock-button {
+  font-size: 0.72em;
+}
+
+.inkdock-toolbar.is-low .inkdock-button StIcon {
+  icon-size: 18px;
+  margin-bottom: 1px;
+}
+
+.inkdock-tab {
+  background-color: var(--tab);
+  border: 1px solid;
+  border-color: var(--tab-edge);
+  color: var(--tab-text);
+  text-shadow: var(--bar-glow);
+  width: 56px;
+  height: 56px;
+}
+
+.inkdock-tab.at-left {
+  border-radius: 0 var(--pad-radius) var(--pad-radius) 0;
+}
+
+.inkdock-tab.at-right {
+  border-radius: var(--pad-radius) 0 0 var(--pad-radius);
+}
+
+.inkdock-tab StIcon {
+  icon-shadow: var(--bar-glow);
+  icon-size: 24px;
+}
+
+.inkdock-button,
+.inkdock-pad-small,
+.inkdock-key {
+  background-color: var(--button);
+  border: 2px solid;
+  border-color: var(--edge);
+  border-left-width: var(--edge-side);
+  border-right-width: var(--edge-side);
+  border-bottom-width: var(--edge-side);
+  box-shadow: var(--shadow);
+  color: var(--button-text);
+  font-weight: bold;
+  padding-bottom: var(--below);
+  text-shadow: var(--glow);
+}
+
+.inkdock-button {
+  border-radius: var(--radius);
+  height: 92px;
+  padding-left: var(--button-side);
+  padding-right: var(--button-side);
+}
+
+.inkdock-button:hover,
+.inkdock-pad-small:hover,
+.inkdock-key:hover {
+  background-color: var(--hover);
+}
+
+.inkdock-button.is-on {
+  border-color: var(--on-edge);
+  text-shadow: var(--state-glow);
+}
+
+.inkdock-button.is-open {
+  border-color: var(--open-edge);
+  text-shadow: var(--open-glow);
+}
+
+.inkdock-button.is-off {
+  border-color: var(--off-edge);
+  text-shadow: var(--state-glow);
+}
+
+.inkdock-button.is-warning {
+  border-color: var(--warning-edge);
+  text-shadow: var(--state-glow);
+}
+
+/* All around, also where the theme has an edge only at the top. */
+.inkdock-button:focus {
+  border-color: var(--focus);
+  box-shadow: var(--focus-shadow);
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
+.inkdock-button:active,
+.inkdock-pad-small:active,
+.inkdock-key:active {
+  border-color: var(--edge-down);
+  box-shadow: none;
+  padding-top: var(--sink);
+  text-shadow: var(--down-glow);
+}
+
+.inkdock-button:active {
+  background-color: var(--active);
+  color: var(--active-text);
+  height: var(--button-down);
+}
+
+.inkdock-button:insensitive {
+  background-color: var(--disabled);
+  border-color: var(--disabled-edge);
+  box-shadow: none;
+  color: var(--disabled-text);
+  text-shadow: var(--bar-glow);
+}
+
+.inkdock-button.is-busy {
+  color: var(--busy-text);
+}
+
+.inkdock-button.is-on {
+  background-color: var(--on);
+  color: var(--state-text);
+}
+
+.inkdock-button.is-open {
+  background-color: var(--open);
+  color: var(--open-text);
+}
+
+.inkdock-button.is-off {
+  background-color: var(--off);
+  color: var(--state-text);
+}
+
+.inkdock-button.is-warning {
+  background-color: var(--warning);
+  color: var(--state-text);
+}
+
+.inkdock-button.is-on.is-busy,
+.inkdock-button.is-off.is-busy,
+.inkdock-button.is-warning.is-busy {
+  color: var(--state-busy-text);
+}
+
+.inkdock-button.is-busy:active {
+  color: var(--active-text);
+}
+
+.inkdock-button.is-on:active {
+  background-color: var(--on-down);
+  color: var(--state-down-text);
+}
+
+.inkdock-button.is-open:active {
+  background-color: var(--open-down);
+  color: var(--open-down-text);
+}
+
+.inkdock-button.is-off:active {
+  background-color: var(--off-down);
+  color: var(--state-down-text);
+}
+
+.inkdock-button.is-warning:active {
+  background-color: var(--warning-down);
+  color: var(--state-down-text);
+}
+
+.inkdock-button StIcon {
+  icon-shadow: var(--glow);
+  icon-size: 28px;
+  margin-bottom: 4px;
+}
+
+.inkdock-button:insensitive StIcon {
+  icon-shadow: var(--bar-glow);
+}
+
+.inkdock-button.is-on StIcon {
+  color: var(--on-icon);
+  icon-shadow: var(--state-glow);
+}
+
+.inkdock-button.is-open StIcon {
+  color: var(--open-icon);
+  icon-shadow: var(--open-glow);
+}
+
+.inkdock-button.is-off StIcon {
+  color: var(--off-icon);
+  icon-shadow: var(--state-glow);
+}
+
+.inkdock-button.is-warning StIcon {
+  color: var(--warning-icon);
+  icon-shadow: var(--state-glow);
+}
+
+.inkdock-button:active StIcon {
+  color: var(--down-icon);
+  icon-shadow: var(--down-glow);
+}
+
+.inkdock-title {
+  text-align: center;
+}
+
+.inkdock-state {
+  text-align: center;
+  font-weight: normal;
+}
+
+/* A field among the buttons, not a button. It has the same edge and height as they
+ * have, if the theme says so. */
+.inkdock-brightness {
+  background-color: var(--panel);
+  border: 2px solid;
+  border-color: var(--panel-edge);
+  border-left-width: var(--panel-side);
+  border-right-width: var(--panel-side);
+  border-bottom-width: var(--panel-side);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
+  color: var(--panel-text);
+  padding-bottom: var(--panel-below);
+  padding-left: var(--panel-below);
+  padding-right: var(--panel-below);
+  spacing: 4px;
+}
+
+/* While the lower screen is off. toolbar.js reads the opacity, which is that of
+ * what is on it. */
+.inkdock-brightness.is-idle {
+  -idle-opacity: var(--panel-idle-opacity);
+  background-color: var(--panel-idle);
+  border-color: var(--panel-idle-edge);
+  box-shadow: none;
+  color: var(--panel-idle-text);
+}
+
+.inkdock-brightness StIcon {
+  icon-shadow: var(--bar-glow);
+  icon-size: 20px;
+  margin-left: 8px;
+}
+
+.inkdock-brightness .slider {
+  -barlevel-height: 8px;
+  -barlevel-background-color: var(--track);
+  -barlevel-active-background-color: var(--panel-text);
+  -slider-handle-radius: 14px;
+  color: var(--panel-text);
+  margin-right: 6px;
+}
+
+.inkdock-brightness.is-idle .slider {
+  -barlevel-background-color: var(--track-idle);
+  -barlevel-active-background-color: var(--panel-idle-text);
+  color: var(--panel-idle-text);
+}
+
+.inkdock-note {
+  background-color: var(--note-field);
+  border-radius: var(--key-radius);
+  color: var(--note);
+  padding: 0 8px;
+}
+
+.inkdock-status {
+  font-weight: bold;
+}
+
+.inkdock-status StLabel {
+  width: 17em;
+}
+
+.inkdock-pad {
+  background-color: var(--bar);
+  border: 1px solid;
+  border-color: var(--line);
+  border-radius: var(--pad-radius);
+  color: var(--text);
+  padding: 8px;
+  spacing: 8px;
+  text-shadow: var(--bar-glow);
+}
+
+.inkdock-pad-top {
+  spacing: 6px;
+}
+
+.inkdock-pad-handle {
+  background-color: var(--handle);
+  border: 2px solid;
+  border-color: var(--panel-edge);
+  border-left-width: var(--panel-side);
+  border-right-width: var(--panel-side);
+  border-bottom-width: var(--panel-side);
+  border-radius: var(--key-radius);
+  box-shadow: var(--panel-shadow);
+  color: var(--panel-text);
+  font-weight: bold;
+  height: 36px;
+  padding-bottom: var(--panel-below);
+  padding-left: var(--panel-below);
+  padding-right: var(--panel-below);
+  padding-top: 16px;
+  text-align: center;
+}
+
+.inkdock-pad-small,
+.inkdock-key {
+  border-radius: var(--key-radius);
+}
+
+.inkdock-pad-small {
+  min-width: 56px;
+  height: 52px;
+  padding-left: var(--small-side);
+  padding-right: var(--small-side);
+}
+
+.inkdock-pad-small StIcon {
+  icon-shadow: var(--glow);
+  icon-size: 20px;
+}
+
+.inkdock-key {
+  font-size: 20pt;
+  min-height: 76px;
+  min-width: 80px;
+  padding-left: var(--key-side);
+  padding-right: var(--key-side);
+}
+
+.inkdock-key StIcon {
+  icon-shadow: var(--glow);
+  icon-size: 32px;
+}
+
+.inkdock-pad-small:active,
+.inkdock-key:active {
+  background-color: var(--key-active);
+  color: var(--key-active-text);
+}
+
+.inkdock-pad-small:active StIcon,
+.inkdock-key:active StIcon {
+  icon-shadow: var(--down-glow);
+}
+
+.inkdock-pad-small:active {
+  height: var(--small-down);
+}
+
+.inkdock-key:active {
+  min-height: var(--key-down);
+}
+
+/* Markup's buttons are as large as the keys of the number pad. */
+.inkdock-markup-body,
+.inkdock-markup-row {
+  spacing: 6px;
+}
+
+.inkdock-markup-button {
+  height: 76px;
+  min-width: 80px;
+  padding-left: var(--key-side);
+  padding-right: var(--key-side);
+}
+
+.inkdock-markup-button:active {
+  height: var(--key-down);
+}
+
+.inkdock-markup-button StIcon {
+  icon-size: 28px;
+  margin-bottom: 4px;
+}
+
+/* One line, also with the longest message. */
+.inkdock-markup-hint,
+.inkdock-markup-news {
+  background-color: var(--hint-field);
+  border-radius: var(--key-radius);
+  color: var(--hint-text);
+  font-size: 14px;
+  text-align: center;
+}
+
+.inkdock-markup-hint {
+  height: 20px;
+}
+
+.inkdock-markup-handle {
+  height: 48px;
+  padding-top: 28px;
+}
+
+.inkdock-pad-small.is-open {
+  background-color: var(--open);
+  border-color: var(--open-edge);
+  color: var(--open-text);
+  text-shadow: var(--open-glow);
+}
+
+.inkdock-pad-small.is-open StIcon {
+  color: var(--open-icon);
+  icon-shadow: var(--open-glow);
+}
+
+.inkdock-pad-small.is-open:active {
+  background-color: var(--open-down);
+  color: var(--open-down-text);
+}
+
+/* Without a use at the moment, such as Undo without ink. */
+.inkdock-markup-button.is-idle {
+  background-color: var(--disabled);
+  border-color: var(--disabled-edge);
+  box-shadow: none;
+  color: var(--disabled-text);
+}
+
+.inkdock-markup-bar {
+  background-color: var(--button-text);
+}
+
+.inkdock-pad-small.is-open .inkdock-markup-bar {
+  background-color: var(--open-text);
+}
+
+.inkdock-pad-small:active .inkdock-markup-bar {
+  background-color: var(--key-active-text);
+}
+
+.is-open:active .inkdock-markup-bar {
+  background-color: var(--open-down-text);
+}
+
+/* After the end: only the button "Bring back", as large as itself. */
+.inkdock-pad.is-offer {
+  border-width: 0;
+  border-radius: var(--key-radius);
+  padding: 0;
+}
+
+/* The time that is left. */
+.inkdock-markup-left {
+  height: 3px;
+  margin-top: 3px;
+  width: 64px;
+}

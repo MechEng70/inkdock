@@ -5,6 +5,8 @@
 # Turns the lower screen off once, to learn how its power switch behaves.
 # Run with sudo. A separate system timer turns the screen back on after
 # 10 seconds, even if this script is killed. Nothing is changed for good.
+# Only for the ASUS UX8402VV. No option goes around that, because on another
+# laptop nobody knows if the screen would come back.
 set -u
 PATH=/usr/sbin:/usr/bin
 screen=/sys/class/backlight/asus_screenpad
@@ -16,6 +18,11 @@ die() {
   echo "Stopped, nothing was changed: $1" >&2
   exit 1
 }
+# First of all, and the same check as in crates/helper/src/facts.rs.
+board=
+{ read -r board </sys/class/dmi/id/board_name; } 2>/dev/null
+[ "$board" = UX8402VV ] ||
+  die "this test is only for the ASUS UX8402VV"
 [ "$(id -u)" = 0 ] || die "run it with sudo"
 [ -w "$screen/bl_power" ] || die "the lower screen's power switch was not found"
 [ -r "$debug/dsts" ] || die "the real panel state cannot be read"

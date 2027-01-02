@@ -1,0 +1,6 @@
+{
+  "uuid": "helper@inkdock.test",
+  "name": "Helper for the drawing tests",
+  "description": "Only for the private test sessions made by tests/draw.sh.",
+  "shell-version": ["51"]
+}

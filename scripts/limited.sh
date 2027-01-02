@@ -2,8 +2,9 @@
 # Copyright (C) 2026 MechEng70
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Runs a check with a memory limit of its own, so that a runaway test is stopped
-# and not the desktop: scripts/limited.sh <command> [arguments]
+# Runs a check with limits of its own, so that a runaway test is stopped and not
+# the desktop, and the person at this computer can go on working:
+# scripts/limited.sh <command> [arguments]
 # Only one can run at a time. Whatever it leaves behind is stopped and deleted,
 # also after an interrupted run. Used by check.sh and the larger tests.
 set -u
@@ -20,6 +21,11 @@ if [ -n "${INKDOCK_LIMITED_TEST:-}" ]; then
   meminfo=${INKDOCK_LIMITED_MEMINFO:-$meminfo}
 fi
 unit=$name.scope
+# Private desktops draw with the processor, see tests/desktop/sandbox.sh, and take
+# all of it that they can get. A quarter is never theirs, and for the rest
+# everything else comes first: the slice is "idle", below all others of the user.
+quota=$(($(nproc --all) * 75))%
+slice=inkdocktests.slice
 # On the disk. /tmp is kept in memory.
 cache=${XDG_CACHE_HOME:-$HOME/.cache}
 files=$cache/$name
@@ -61,10 +67,13 @@ mkdir -m 700 "$files" || exit 1
 
 export INKDOCK_LIMITED=1 TMPDIR=$files CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4
 # In the background, so that a signal is handled at once.
-systemd-run --user --scope --quiet --unit="$unit" \
+systemctl --user set-property --runtime "$slice" CPUWeight=idle ||
+  echo "note: the checks run with the usual priority"
+systemd-run --user --scope --quiet --unit="$unit" --slice="$slice" \
+  -p CPUQuota="$quota" \
   -p MemoryMax="$max" -p MemorySwapMax="$swap" -p OOMPolicy=kill \
   -p RuntimeMaxSec=15min -p TimeoutStopSec=5 \
-  -- "$@" {lock}>&- &
+  -- nice -n 19 ionice -c 3 "$@" {lock}>&- &
 wait $!
 status=$?
 case $(scope Result) in

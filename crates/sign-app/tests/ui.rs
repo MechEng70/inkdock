@@ -11,12 +11,16 @@
 mod boxes;
 #[path = "support/pointer.rs"]
 mod pointer;
+#[path = "support/redlining.rs"]
+mod redlining;
 #[path = "support/screens.rs"]
 mod screens;
 #[path = "support/signing.rs"]
 mod signing;
 #[path = "support/sketching.rs"]
 mod sketching;
+#[path = "support/zooming.rs"]
+mod zooming;
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -268,9 +272,38 @@ fn fields_flow() {
 
 #[test]
 #[ignore = "opens windows: run tests/ui.sh"]
-fn drawing_flow() {
+fn redline_flow() {
     let (app, dir) = start();
-    signing::draw(&app, &dir);
+    redlining::tools(&app, &dir);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn redline_foreign() {
+    let (app, dir) = start();
+    redlining::foreign(&app, &dir);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn redline_narrow() {
+    let (app, dir) = start();
+    redlining::narrow(&app, &dir);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn redline_speed() {
+    let (app, dir) = start();
+    redlining::speed(&app, &dir);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn redline_unsaved() {
+    let (app, dir) = start();
+    redlining::unsaved(&app, &dir);
+    signing::warns_about_a_digital_signature(&app, &dir);
 }
 
 #[test]
@@ -278,6 +311,41 @@ fn drawing_flow() {
 fn sketch_flow() {
     let (app, dir) = start();
     sketching::flow(&app, &dir);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn sketch_colors() {
+    let (app, dir) = start();
+    sketching::colors(&app, &dir);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn sketch_colors_from_before() {
+    let (app, _) = start();
+    sketching::colors_from_before(&app);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn sketch_colors_held() {
+    let (app, _) = start();
+    sketching::colors_held(&app);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn sketch_colors_changed() {
+    let (app, _) = start();
+    sketching::colors_changed(&app);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn sketch_colors_while_held() {
+    let (app, _) = start();
+    sketching::colors_while_held(&app);
 }
 
 #[test]
@@ -529,4 +597,46 @@ fn viewing() {
     WidgetExt::activate_action(&window, "win.page-up", None).unwrap();
     assert!(v.value() < v.upper() - v.page_size());
     close_all(&app);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn sketch_lost() {
+    let (app, _) = start();
+    zooming::lost(&app);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn sketch_zoom() {
+    let (app, _) = start();
+    zooming::buttons(&app);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn sketch_zoom_keys() {
+    let (app, _) = start();
+    zooming::keys(&app);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn sketch_pinch() {
+    let (app, _) = start();
+    zooming::fingers(&app);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn screens_zoom() {
+    let (app, _) = start();
+    zooming::other_screen(&app);
+}
+
+#[test]
+#[ignore = "opens windows: run tests/ui.sh"]
+fn sketch_speed() {
+    let (app, _) = start();
+    zooming::speed(&app);
 }

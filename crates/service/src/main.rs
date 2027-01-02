@@ -35,11 +35,11 @@ Usage:
 const STEP: u32 = 10;
 const SYSTEMCTL: &str = "/usr/bin/systemctl";
 const UNIT: &str = "inkdock.service";
-/// Printed when a dark screen has to stay dark. The README explains each step.
+/// Printed when a dark screen has to stay dark. docs/get-it-back.md explains each step.
 const RECOVERY: &str = "\
 If the lower screen is dark, try this:
   1. Restart the computer.
-  2. If it is still dark, see \"The lower screen is dark\" in the README.";
+  2. If it is still dark, see \"Lower screen dark?\" in the README.";
 const NOT_RUNNING: &str = "InkDock's service is not running";
 
 type Answer = Result<(), String>;
@@ -70,6 +70,9 @@ fn main() -> ExitCode {
         ["pens", "crossed"] => with_pens(show_crossed),
         ["pens", "uncross"] => with_pens(|p| reset_pens(p, true)),
         ["pens", "restore"] => with_pens(|p| p.restore().map_err(|e| e.to_string())),
+        ["brightness", step @ ("up" | "down")] => {
+            brightness(step).inspect_err(|e| tell_other_model(e))
+        }
         ["brightness", level] => brightness(level),
         ["mic", word] => switch("Microphone", word),
         ["camera", word] => switch("Camera", word),
@@ -267,6 +270,21 @@ fn tell(problem: &str) {
         3000,
         gio::Cancellable::NONE,
     );
+}
+
+/// Another laptop has these keys only if the user chose to try InkDock there, and
+/// would see nothing at all. Holding a key down repeats it, so not every time.
+fn tell_other_model(problem: &str) {
+    if problem != Reason::OtherModel.text() {
+        return;
+    }
+    let told = glib::user_runtime_dir().join("inkdock-told");
+    let is_new = std::fs::metadata(&told)
+        .and_then(|m| m.modified())
+        .is_ok_and(|at| at.elapsed().is_ok_and(|t| t < Duration::from_secs(5)));
+    if !is_new && File::create(&told).is_ok() {
+        tell(problem);
+    }
 }
 
 fn brightness(level: &str) -> Answer {

@@ -18,6 +18,8 @@ pub struct Input {
     pub index: u32,
     pub name: String,
     pub muted: bool,
+    /// The one that programs get if they ask for no other.
+    pub is_used: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,6 +74,17 @@ impl Microphone {
         self.want_off && self.state() == State::Off
     }
 
+    /// Whether the user's choice has arrived. On means the input in use as well, not
+    /// just any.
+    #[must_use]
+    pub fn is_done(&self, on: bool) -> bool {
+        match self.state() {
+            State::On => on && !self.inputs.iter().any(|i| i.is_used && i.muted),
+            State::Off => !on,
+            State::Absent => false,
+        }
+    }
+
     /// Takes the inputs as they are now. Returns what must be muted.
     pub fn update(&mut self, inputs: Vec<Input>) -> Vec<Mute> {
         let before: HashMap<u32, bool> = self.inputs.iter().map(|i| (i.index, i.muted)).collect();
@@ -117,7 +130,8 @@ impl Microphone {
         }
         let muted = || self.inputs.iter().filter(|i| i.muted);
         let mut mutes: Vec<_> = muted()
-            .filter(|i| self.ours.contains(&i.name))
+            // The one in use always, also if GNOME muted it.
+            .filter(|i| i.is_used || self.ours.contains(&i.name))
             .map(to)
             .collect();
         // On must mean that something can be heard.
@@ -161,6 +175,14 @@ mod tests {
             index,
             name: format!("input{index}"),
             muted,
+            is_used: false,
+        }
+    }
+
+    fn used(index: u32, muted: bool) -> Input {
+        Input {
+            is_used: true,
+            ..input(index, muted)
         }
     }
 
@@ -246,6 +268,35 @@ mod tests {
         m.update(vec![input(1, true), input(2, true)]);
         assert_eq!(m.state(), State::Off);
         assert_eq!(m.set(true), [mute(1, false), mute(2, false)]);
+    }
+
+    #[test]
+    fn on_brings_back_the_one_in_use_that_gnome_muted() {
+        let mut m = Microphone::default();
+        m.update(vec![used(1, true), input(2, false), input(3, true)]);
+        assert_eq!(m.state(), State::On);
+        assert_eq!(m.set(false), [mute(2, true)]);
+        m.update(vec![used(1, true), input(2, true), input(3, true)]);
+        assert_eq!(m.set(true), [mute(1, false), mute(2, false)]);
+    }
+
+    #[test]
+    fn on_is_done_only_with_the_one_in_use() {
+        let mut m = Microphone::default();
+        assert!(!m.is_done(true) && !m.is_done(false));
+        m.update(vec![used(1, true), input(2, false)]);
+        assert!(!m.is_done(true) && !m.is_done(false));
+        m.update(vec![used(1, false), input(2, true)]);
+        assert!(m.is_done(true) && !m.is_done(false));
+        m.update(vec![used(1, true), input(2, true)]);
+        assert!(!m.is_done(true) && m.is_done(false));
+    }
+
+    #[test]
+    fn on_turns_on_only_the_one_in_use_if_inkdock_muted_none() {
+        let mut m = Microphone::default();
+        m.update(vec![input(1, true), used(2, true)]);
+        assert_eq!(m.set(true), [mute(2, false)]);
     }
 
     #[test]

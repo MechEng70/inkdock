@@ -8,7 +8,7 @@
 # shellcheck disable=SC2329 # until_ok and the end of this file run functions by their name.
 set -u
 if [ "${INKDOCK_SANDBOX:-}" != 1 ]; then
-  for tool in bwrap udevadm dbus-run-session pipewire pipewire-pulse pactl; do
+  for tool in bwrap udevadm dbus-run-session pipewire pipewire-pulse pactl pw-metadata; do
     command -v "$tool" >/dev/null || {
       echo "FAIL  $tool is missing"
       exit 1
@@ -22,13 +22,16 @@ if [ "${INKDOCK_SANDBOX:-}" != 1 ]; then
     cargo build --quiet --locked -p service -p helper || exit 1
   # Each part has a sandbox of its own, so they can run side by side.
   part() {
+    # As after install.sh alone, without the commands that need root.
+    local helper=(--ro-bind "$programs/inkdock-helper" /usr/local/libexec/inkdock/helper)
+    [ "$1" != without_root ] || helper=()
     echo 7.3.11-300.fc45.x86_64 >"$logs/linux/$1"
     timeout --kill-after=5 60 bwrap --ro-bind / / --dev /dev --proc /proc \
       --bind "$logs/linux/$1" /proc/sys/kernel/osrelease \
       --tmpfs /sys --tmpfs /run --tmpfs /tmp --tmpfs /home --tmpfs /usr/local \
       --dir /tmp/home --perms 0700 --dir /tmp/run \
       --ro-bind "$programs/inkdock" /usr/local/bin/inkdock \
-      --ro-bind "$programs/inkdock-helper" /usr/local/libexec/inkdock/helper \
+      "${helper[@]}" \
       --ro-bind tests/service/pkexec /usr/bin/pkexec \
       --ro-bind tests/service/systemctl /usr/bin/systemctl \
       --ro-bind /usr/bin/udevadm /usr/local/bin/real-udevadm \
@@ -48,7 +51,7 @@ if [ "${INKDOCK_SANDBOX:-}" != 1 ]; then
   logs=$(mktemp -d)
   mkdir "$logs/linux"
   trap 'rm -rf "$logs"' EXIT
-  parts=(basics cameras layout without_service left_alone)
+  parts=(basics cameras layout without_service left_alone without_root)
   failed=0
   for p in "${parts[@]}"; do
     (part "$p" >"$logs/$p" 2>&1 || echo "FAIL  part $p" >>"$logs/$p") &
@@ -127,6 +130,17 @@ for id in 4:2f29 6:2f2a; do
   echo "${id#*:}" >"/sys/class/input/event${id%:*}/device/id/product"
 done
 
+# The store where the sound server keeps which input is in use. On a real computer
+# the session manager makes it.
+mkdir -p /tmp/home/.config/pipewire/pipewire.conf.d
+echo 'context.objects = [ { factory = metadata args = { metadata.name = default } } ]' \
+  >/tmp/home/.config/pipewire/pipewire.conf.d/default.conf
+use_mic() {
+  pw-metadata 0 default.audio.source "{\"name\":\"$1\"}" Spa:String:JSON >/dev/null
+  until_ok uses "$1"
+}
+uses() { [ "$(pactl get-default-source)" = "$1" ]; }
+
 echo 1 >/tmp/login
 python3 -I /tmp/service/logind.py &
 pipewire >/tmp/pipewire.log 2>&1 &
@@ -192,6 +206,7 @@ basics() {
   inkdock service >>/tmp/service.log 2>&1 &
   service=$!
   until_ok is Microphone absent
+  until_ok is ScreenPower off
   check "a restart does not touch the screen" off "$(value ScreenPower)"
   check "no microphone" absent "$(value Microphone)"
   source_on one
@@ -233,6 +248,27 @@ basics() {
   until_ok is Microphone on
   check "unmuting elsewhere shows as on" on "$(value Microphone)"
   check "changes are announced" yes "$(grep -q "PropertiesChanged.*Microphone.*off" /tmp/signals && echo yes)"
+
+  # As GNOME's own key does it: only the one in use, and another one is live.
+  in_use() { # in_use <the one in use> <mute one> <mute two> <mute three>
+    inkdock mic on
+    use_mic "$1" || echo "the sound server did not take $1"
+    pactl set-source-mute one "$2"
+    pactl set-source-mute two "$3"
+    pactl set-source-mute three "$4"
+    sleep 0.5
+    inkdock mic off
+    inkdock mic on
+    echo "$(muted one) $(muted two) $(muted three)"
+  }
+  check "on brings back the one in use, and no other that was muted" "no no yes" "$(in_use one 1 0 1)"
+  check "also after another one is in use" "yes no no" "$(in_use two 1 1 0)"
+  check "the one in use was live" "no yes yes" "$(in_use one 0 1 1)"
+  inkdock mic off
+  use_mic three
+  sleep 0.5
+  inkdock mic on
+  check "another one came into use while off" no "$(muted three)"
 }
 
 # Cameras. The same parts as on the real computer.
@@ -503,6 +539,11 @@ without_service() {
   inkdock mic on
   check "microphone on works while off" no "$(muted one)"
   check "nothing is off any more" "TurnedOff: " "$(off_list)"
+  source_on two
+  use_mic one
+  pactl set-source-mute one 1
+  inkdock mic on
+  check "also the one in use, if GNOME muted it" "no no" "$(muted one) $(muted two)"
 
   touch /tmp/deny
   echo 4 >"$light/bl_power"
@@ -596,7 +637,7 @@ left_alone() {
   leaves "lit, the firmware talks nonsense" "$doubt" 0 yes what yes
   leaves "lit, the firmware refuses" "$refused" 0 yes refuses yes
   leaves "dark, the firmware refuses" "$refused" 4 no refuses no
-  leaves "lit, another laptop" "$model" 0 yes 0x10001 yes
+  leaves "lit, another laptop" "$model" 0 yes 0x10001 no
   leaves "dark, another laptop" "$model" 4 no 0x10000 no
   leaves "lit, an older helper" "$old" 0 yes 0x10001 yes
 
@@ -628,6 +669,39 @@ left_alone() {
   check "and the pen is as it was" "['', '', '']" "$(gsettings get "$pen2" output)"
   check "and finishes" 1 "$(grep -c 'InkDock is removed' /tmp/out)"
 }
+# What the README says about leaving out the root commands.
+without_root() {
+  local reason="InkDock's screen helper is not installed"
+  mkdir -p "$HOME/.local/bin"
+  cp /usr/local/bin/inkdock "$HOME/.local/bin/"
+  touch /tmp/run-service /tmp/firmware
+  rmdir /tmp/run/inkdock
+  source_on one
+  cameras plug 3-8
+  setup "lit" 0 yes 0x10001
+  rm "$policy"
+  inkdock on
+  until_ok test -s /tmp/run/inkdock-login-done
+  check "the helper is not there" no "$([ -e /usr/local/libexec/inkdock/helper ] && echo yes || echo no)"
+  # Exactly this lets the slider on the toolbar move, see _light in extension.js.
+  check "the lower screen counts as on" on "$(value ScreenPower)"
+  inkdock brightness 40
+  check "its brightness can be changed" "0 110" "$? $(cat "$light/brightness")"
+  gdbus call --session --dest org.inkdock.Service --object-path /org/inkdock/Service \
+    --method org.inkdock.Service.SetBrightness 80 >/dev/null 2>&1
+  check "with the slider too" "0 207" "$? $(cat "$light/brightness")"
+  inkdock brightness up
+  check "and with the keys" 90 "$(value ScreenBrightness)"
+  check "the service says why it can't be switched" 1 "$(value ScreenReason | grep -c "$reason")"
+  check "so does the command" "1 1" "$(inkdock screen off >/tmp/out 2>&1; echo "$? $(grep -c "$reason" /tmp/out)")"
+  check "and it stays on" 0 "$(cat "$light/bl_power")"
+  check "the camera can't be switched" "1 InkDock's camera switch is not installed" "$(out=$(inkdock camera off 2>&1); echo "$? $out")"
+  check "the button says so" unavailable "$(value Camera)"
+  check "and it stays on" 1 "$(allowed 3-8:1.0)"
+  inkdock mic off
+  check "the microphone can" off "$(value Microphone)"
+  check "no password is asked for" no "$([ -s /tmp/pkexec.log ] && echo yes || echo no)"
+}
 setup() { # setup <what> <bl_power> <connected> <firmware>
   local release=7.3.11 board=UX8402VV
   [[ $1 = *"older kernel"* ]] && release=7.3.3
@@ -648,7 +722,7 @@ leaves() { # leaves <what> <reason> <bl_power> <connected> <firmware> <brightnes
   local what=$1 reason=$2 said
   setup "$1" "$3" "$4" "$5"
   : >/tmp/pkexec.log
-  rm -f /tmp/run/inkdock-login-done /tmp/notice
+  rm -f /tmp/run/inkdock-login-done /tmp/notice /tmp/lights
   echo 203 | tee "$light/brightness" >"$light/actual_brightness"
   inkdock on
   until_ok test -s /tmp/run/inkdock-login-done
@@ -661,6 +735,7 @@ leaves() { # leaves <what> <reason> <bl_power> <connected> <firmware> <brightnes
   check "$what: Super+F8 shows it" 1 "$(grep -c "$reason" /tmp/notice)"
   inkdock brightness 40 2>/dev/null
   check "$what: brightness" "$6" "$([ "$(cat "$light/brightness")" = 110 ] && echo yes || echo no)"
+  [[ $what != *"another laptop"* ]] || never_dims "$what" "$reason"
   inkdock camera off
   inkdock mic off
   check "$what: camera and microphone off" "off off" "$(value Camera) $(value Microphone)"
@@ -676,6 +751,24 @@ leaves() { # leaves <what> <reason> <bl_power> <connected> <firmware> <brightnes
   if [[ $what = *"another laptop"* || $what = *"older"* || $what = *"unknown panel"* ]]; then
     check "$what: the helper was not even asked" 0 "$(grep -c screen /tmp/pkexec.log)"
   fi
+}
+# On another laptop nothing writes the lower screen's brightness: not the keys,
+# the slider, the start at login or a restart. Reading it still works.
+never_dims() { # never_dims <what> <reason>
+  local said
+  : >/tmp/notice
+  rm -f /tmp/run/inkdock-told
+  said=$(for _ in 1 2 3; do inkdock brightness up; inkdock brightness down; done 2>&1)
+  check "$1: the brightness commands say why" 6 "$(grep -c "$2" <<<"$said")"
+  check "$1: the keys show it, once while held down" 1 "$(grep -c "$2" /tmp/notice)"
+  said=$(gdbus call --session --dest org.inkdock.Service --object-path /org/inkdock/Service \
+    --method org.inkdock.Service.SetBrightness 40 2>&1)
+  check "$1: the slider is refused with the reason" 1 "$(grep -c "$2" <<<"$said")"
+  inkdock off >/dev/null 2>&1
+  inkdock on
+  until_ok is Camera on
+  check "$1: no brightness was ever asked for" "203 0" "$(cat "$light/brightness") $(cat /tmp/lights 2>/dev/null | wc -l)"
+  check "$1: it can still be read" 79 "$(value ScreenBrightness)"
 }
 # As a user, because the sandbox runs as root and the script refuses that.
 uninstall() {

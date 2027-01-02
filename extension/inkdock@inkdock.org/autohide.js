@@ -22,7 +22,7 @@ const SWIPE = 40;
 // when it has moved 16 pixels.
 const CLAIM = 10;
 
-const isPen = (device) => {
+export const isPen = (device) => {
   const { TABLET_DEVICE, PEN_DEVICE, ERASER_DEVICE } = Clutter.InputDeviceType;
   return [TABLET_DEVICE, PEN_DEVICE, ERASER_DEVICE].includes(
     device?.get_device_type(),
@@ -38,10 +38,13 @@ const milliseconds = () => GLib.get_monotonic_time() / 1000;
 export class AutoHide {
   // `outer` holds `content`, the toolbar itself. `isUsed` says whether it is in
   // use apart from being touched, for example because a request is not finished.
-  constructor(outer, content, isRight, isUsed) {
+  // `isCovered` says whether something lies over it, so that nobody would see it
+  // come.
+  constructor(outer, content, isRight, isUsed, isCovered) {
     this._content = content;
     this._isRight = isRight;
     this._isUsed = isUsed;
+    this._isCovered = isCovered;
     this._outer = outer;
     this._timer = 0;
     this._dwell = 0;
@@ -147,6 +150,11 @@ export class AutoHide {
     });
   }
 
+  // Large enough for a finger, whatever the screen.
+  setTab(size) {
+    this._tab.set_size(size, size);
+  }
+
   // One of our windows is over the tab, and it may have its buttons there.
   stepAside(isAside) {
     this._isAside = isAside;
@@ -236,7 +244,8 @@ export class AutoHide {
     this._stop("_dwell");
     this._dwell = GLib.timeout_add(GLib.PRIORITY_DEFAULT, DWELL, () => {
       this._dwell = 0;
-      if (this._outer.mapped && !this._pen.isAtWork()) this.show();
+      if (this._outer.mapped && !this._isCovered() && !this._pen.isAtWork())
+        this.show();
       return GLib.SOURCE_REMOVE;
     });
   }
@@ -260,7 +269,8 @@ export class AutoHide {
     let from = null;
     this._swipe.connect("should-handle-sequence", (_, event) => {
       if (event.type() !== Clutter.EventType.TOUCH_BEGIN) return false;
-      if (this._isShown || !this._outer.mapped) return false;
+      if (this._isShown || !this._outer.mapped || this._isCovered())
+        return false;
       if (Main.actionMode !== Shell.ActionMode.NORMAL) return false;
       if (this._pen.isAtWork()) return false;
       from = event.get_coords();

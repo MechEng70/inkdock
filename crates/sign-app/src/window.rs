@@ -14,12 +14,20 @@ use pdf_ink::{CoveredField, FieldId};
 use crate::app::{file_key, open_path};
 use crate::document::{Document, DocumentError, SourceFile};
 use crate::editor::{Editor, Mode};
-use crate::lower_page;
+use crate::logout::Logout;
+use crate::pdf_bar::{Bar, Names, on_tap, picture};
+use crate::pdf_icons::Icon;
+use crate::pdf_panel::Panel;
+use crate::pdf_tools::Tool;
 use crate::saving::{Failure, Job, damage, to_flatten, warning};
 use crate::signing_box::{self, SigningBox};
+use crate::tool_window::watch_pointer;
 use crate::viewer::Viewer;
 
 const TITLE: &str = "InkDock Sign";
+
+/// Shown by GNOME when somebody logs out.
+const REASON: &str = "Marks in a PDF were not saved";
 
 mod imp {
     use std::cell::{Cell, OnceCell, RefCell};
@@ -35,11 +43,12 @@ mod imp {
         pub editor: Editor,
         /// What is special about the file. Set once it has been checked.
         pub info: RefCell<Option<pdf_ink::PdfInfo>>,
-        /// Start a signature as soon as a file is ready.
-        pub sign_when_ready: Cell<bool>,
+        /// The window that asks for a file is open.
+        pub choosing: Cell<bool>,
         pub saving: Cell<bool>,
         pub signing: RefCell<Option<SigningBox>>,
-        pub lower: RefCell<Option<gtk::Window>>,
+        pub logout: std::rc::Rc<Logout>,
+        pub holds_logout: Cell<bool>,
     }
 
     pub struct Widgets {
@@ -51,10 +60,10 @@ mod imp {
         pub toasts: adw::ToastOverlay,
         /// Shows the tools, or a hint while a signature is being placed. Both have
         /// the same height, so the page does not jump.
-        pub bar: gtk::Stack,
+        pub row: gtk::Stack,
         pub hint: gtk::Label,
-        pub draw: gtk::Button,
-        pub erase: gtk::Button,
+        pub bar: Bar,
+        pub panel: std::rc::Rc<Panel>,
     }
 
     #[glib::object_subclass]
@@ -156,19 +165,31 @@ impl SignWindow {
     fn build(&self) {
         let viewer = Viewer::new();
 
-        let open = gtk::Button::with_label("Open");
-        open.set_action_name(Some("win.open"));
+        let editor = self.editor();
+        let (guard, pens) = (editor.guard(), editor.tools());
+        watch_pointer(self, guard);
+
+        // The pages, and what lies over them.
+        let stack = gtk::Stack::new();
+        let over = gtk::Overlay::builder().child(&stack).build();
+        let panel = Panel::new(&over, guard, pens);
+        let names = Names::new(&over);
+
+        let open = picture("Open", Icon::Open, pens);
+        on_tap(&open, guard, &names, "open");
         let zoom = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         zoom.add_css_class("linked");
         for (icon, action, name) in [
-            ("zoom-out-symbolic", "win.zoom-out", "Zoom out"),
-            ("zoom-fit-best-symbolic", "win.zoom-fit", "Fit width"),
-            ("zoom-in-symbolic", "win.zoom-in", "Zoom in"),
+            ("zoom-out-symbolic", "zoom-out", "Zoom out"),
+            ("zoom-fit-best-symbolic", "zoom-fit", "Fit width"),
+            ("zoom-in-symbolic", "zoom-in", "Zoom in"),
         ] {
             let button = gtk::Button::from_icon_name(icon);
-            button.set_action_name(Some(action));
+            button.set_widget_name(name);
             button.set_tooltip_text(Some(name));
             button.update_property(&[gtk::accessible::Property::Label(name)]);
+            on_tap(&button, guard, &names, action);
+            self.follow_action(&button, action);
             zoom.append(&button);
         }
         let page_label = gtk::Label::new(None);
@@ -192,36 +213,20 @@ impl SignWindow {
             .child(&start)
             .build();
 
-        let stack = gtk::Stack::new();
         stack.add_named(&status, Some("status"));
         stack.add_named(viewer.widget(), Some("pages"));
 
         let view = adw::ToolbarView::new();
         view.add_top_bar(&header);
         let toasts = adw::ToastOverlay::new();
-        toasts.set_child(Some(&stack));
-        view.set_content(Some(&toasts));
+        toasts.set_child(Some(&over));
+        // Not a bottom bar of the view: that one moves the window as soon as a
+        // press slides a little, and the button below it gets no tap.
+        let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        page.append(&toasts);
+        view.set_content(Some(&page));
 
-        let tools = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        tools.add_css_class("toolbar");
-        let tool = |label: &str, action: &str| {
-            let button = gtk::Button::with_label(label);
-            button.set_action_name(Some(action));
-            tools.append(&button);
-            button
-        };
-        tool("Add Visual Signature", "win.add-signature").add_css_class("suggested-action");
-        let draw = tool("Draw", "win.draw");
-        let erase = tool("Erase", "win.erase");
-        tool("Undo", "win.undo");
-        tool("Delete", "win.delete");
-        tool("Lower screen", "win.lower-screen")
-            .set_tooltip_text(Some("Show page on lower screen"));
-        let gap = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        gap.set_hexpand(true);
-        tools.append(&gap);
-        tool("Save", "win.save").set_tooltip_text(Some("Save a signed copy"));
-
+        let bar = Bar::new(guard, pens, &names);
         let hint = gtk::Label::new(None);
         hint.add_css_class("heading");
         hint.set_hexpand(true);
@@ -230,10 +235,10 @@ impl SignWindow {
         hint_row.add_css_class("toolbar");
         hint_row.append(&hint);
         hint_row.append(&cancel);
-        let bar = gtk::Stack::new();
-        bar.add_named(&tools, Some("tools"));
-        bar.add_named(&hint_row, Some("hint"));
-        view.add_bottom_bar(&bar);
+        let row = gtk::Stack::new();
+        row.add_named(bar.widget(), Some("tools"));
+        row.add_named(&hint_row, Some("hint"));
+        page.append(&row);
         self.set_content(Some(&view));
 
         let weak = self.downgrade();
@@ -254,12 +259,30 @@ impl SignWindow {
                 window.open_signing_box();
             }
         });
+        let weak = self.downgrade();
+        panel.connect_changed(move |chosen| {
+            let Some(window) = weak.upgrade() else {
+                return;
+            };
+            match chosen {
+                Some(tool) => window.editor().set_mode(Mode::Draw(tool)),
+                None => window.widgets().bar.redraw(),
+            }
+        });
+        let weak = toasts.downgrade();
+        panel.connect_message(move |toast| {
+            if let Some(toasts) = weak.upgrade() {
+                toasts.dismiss_all();
+                toasts.add_toast(toast);
+            }
+        });
         self.add_keys();
 
         let weak = self.downgrade();
         viewer.connect_changed(move || {
             if let Some(window) = weak.upgrade() {
                 window.show_page_number();
+                window.update_clear();
             }
         });
 
@@ -271,10 +294,10 @@ impl SignWindow {
             status,
             viewer,
             toasts,
-            bar,
+            row,
             hint,
-            draw,
-            erase,
+            bar,
+            panel,
         });
         self.add_actions();
         self.show_status("");
@@ -298,11 +321,24 @@ impl SignWindow {
         add("page-up", |w| w.viewer().page_up());
         add("page-down", |w| w.viewer().page_down());
         add("add-signature", Self::add_signature);
-        add("draw", |w| w.toggle_mode(Mode::Draw));
+        add("pen", |w| w.toggle_mode(Mode::Draw(Tool::Pen)));
+        add("highlighter", |w| {
+            w.toggle_mode(Mode::Draw(Tool::Highlighter));
+        });
+        add("pen-look", |w| w.toggle_panel(Tool::Pen, "pen-look"));
+        add("highlighter-look", |w| {
+            w.toggle_panel(Tool::Highlighter, "highlighter-look");
+        });
         add("erase", |w| w.toggle_mode(Mode::Erase));
-        add("undo", |w| w.editor().undo());
-        add("delete", |w| w.editor().delete_selected());
-        add("lower-screen", Self::show_on_lower_screen);
+        add("clear-page", Self::clear_page);
+        add("undo", |w| {
+            w.widgets().panel.close();
+            w.editor().undo();
+        });
+        add("redo", |w| {
+            w.widgets().panel.close();
+            w.editor().redo();
+        });
         add("save", Self::save);
         self.set_document_actions(false);
         self.update_tools();
@@ -331,29 +367,37 @@ impl SignWindow {
         let free = ready && mode != Mode::Sign;
         for (name, on) in [
             ("add-signature", ready),
-            ("draw", free),
+            ("pen", free),
+            ("pen-look", free),
+            ("highlighter", free),
+            ("highlighter-look", free),
             ("erase", free),
-            ("lower-screen", free),
             ("undo", free && editor.can_undo()),
-            ("delete", free && editor.has_selection()),
+            ("redo", free && editor.can_redo()),
             (
                 "save",
                 free && !editor.is_empty() && !self.imp().saving.get(),
             ),
         ] {
             self.enable(name, on);
-        }
-        widgets.bar.set_visible(self.document().is_some());
-        for (button, on) in [
-            (&widgets.draw, mode == Mode::Draw),
-            (&widgets.erase, mode == Mode::Erase),
-        ] {
-            if on {
-                button.add_css_class("accent");
-            } else {
-                button.remove_css_class("accent");
+            if let Some(button) = widgets.bar.button(name) {
+                button.set_sensitive(on);
             }
         }
+        self.update_clear();
+        if !free {
+            widgets.panel.close();
+        }
+        widgets.row.set_visible(self.document().is_some());
+        for (name, this) in [
+            ("pen", Mode::Draw(Tool::Pen)),
+            ("highlighter", Mode::Draw(Tool::Highlighter)),
+            ("erase", Mode::Erase),
+        ] {
+            widgets.bar.show_on(name, mode == this);
+        }
+        widgets.bar.redraw();
+        self.hold_logout(editor.unsaved());
         let hint = match mode {
             Mode::Place => Some("Click or drag where the signature goes"),
             Mode::Sign => Some("Sign in the box, then tap Accept"),
@@ -363,7 +407,59 @@ impl SignWindow {
             widgets.hint.set_label(text);
         }
         let child = if hint.is_some() { "hint" } else { "tools" };
-        widgets.bar.set_visible_child_name(child);
+        widgets.row.set_visible_child_name(child);
+    }
+
+    /// Which page is cleared depends on what is in view.
+    fn update_clear(&self) {
+        let Some(widgets) = self.imp().widgets.get() else {
+            return;
+        };
+        let editor = self.editor();
+        let on = self.can_sign()
+            && editor.mode() != Mode::Sign
+            && editor.has_page(widgets.viewer.current_page());
+        self.enable("clear-page", on);
+        if let Some(button) = widgets.bar.button("clear-page") {
+            button.set_sensitive(on);
+        }
+    }
+
+    /// Everything that was added to the page in view. Never what the file had.
+    fn clear_page(&self) {
+        self.widgets().panel.close();
+        let page = self.viewer().current_page();
+        self.editor().clear_page(page);
+        self.toast(&format!("Page {} cleared. Undo brings it back.", page + 1));
+    }
+
+    fn toggle_panel(&self, tool: Tool, button: &str) {
+        let widgets = self.widgets();
+        if let Some(button) = widgets.bar.button(button) {
+            widgets.panel.toggle(tool, button);
+        }
+    }
+
+    /// The panel with colors and widths, if it is open.
+    pub fn open_panel(&self) -> Option<gtk::Widget> {
+        let panel = &self.widgets().panel;
+        panel.is_open().then(|| panel.widget().clone().upcast())
+    }
+
+    fn hold_logout(&self, on: bool) {
+        if self.imp().holds_logout.replace(on) != on {
+            self.imp().logout.hold(on, REASON);
+        }
+    }
+
+    /// Makes a button follow whether its action can be used.
+    fn follow_action(&self, button: &gtk::Button, name: &'static str) {
+        let button = button.downgrade();
+        self.connect_action_enabled_changed(Some(name), move |_, _, on| {
+            if let Some(button) = button.upgrade() {
+                button.set_sensitive(on);
+            }
+        });
     }
 
     fn add_keys(&self) {
@@ -375,6 +471,9 @@ impl SignWindow {
             };
             let editor = window.editor();
             match key {
+                gdk::Key::Escape if window.widgets().panel.is_open() => {
+                    window.widgets().panel.close();
+                }
                 gdk::Key::Escape if editor.mode() == Mode::Sign || editor.mode() == Mode::Place => {
                     window.cancel_signature();
                 }
@@ -390,6 +489,7 @@ impl SignWindow {
     }
 
     fn toggle_mode(&self, mode: Mode) {
+        self.widgets().panel.close();
         let next = if self.editor().mode() == mode {
             Mode::Select
         } else {
@@ -398,19 +498,22 @@ impl SignWindow {
         self.editor().set_mode(next);
     }
 
-    /// Lets the user pick a spot. Without a file it asks for one first.
+    /// Asks for a file, if there is none and nobody asks yet.
+    pub fn ask_for_file(&self) {
+        if self.is_empty() && !self.imp().choosing.get() {
+            self.choose_files();
+        }
+    }
+
+    /// Lets the user pick a spot for a signature.
     pub fn add_signature(&self) {
+        self.widgets().panel.close();
         if let Some(signing) = self.imp().signing.borrow().as_ref() {
             signing.present();
             return;
         }
         if self.can_sign() {
             self.editor().set_mode(Mode::Place);
-        } else if self.is_empty() {
-            self.choose(true);
-        } else if self.document().is_none() || self.imp().info.borrow().is_none() {
-            // Still asking for a password, or still being checked.
-            self.imp().sign_when_ready.set(true);
         }
     }
 
@@ -449,41 +552,19 @@ impl SignWindow {
         self.imp().signing.borrow().as_ref().map(run)
     }
 
-    fn show_on_lower_screen(&self) {
-        if let Some(window) = self.imp().lower.borrow().as_ref() {
-            window.present();
-            return;
-        }
-        let (Some(app), Some(document)) = (self.application(), self.document()) else {
-            return;
-        };
-        let weak = self.downgrade();
-        let page = self.viewer().current_page();
-        let lower = lower_page::open(&app, &document, self.editor(), page, move || {
-            if let Some(window) = weak.upgrade() {
-                window.imp().lower.take();
-            }
-        });
-        self.imp().lower.replace(Some(lower));
-    }
-
-    pub fn lower_window(&self) -> Option<gtk::Window> {
-        self.imp().lower.borrow().clone()
-    }
-
     fn close_helpers(&self) {
         let signing = self.imp().signing.take();
         if let Some(signing) = signing {
             signing.close();
         }
-        let lower = self.imp().lower.take();
-        if let Some(lower) = lower {
-            lower.close();
-        }
+        self.hold_logout(false);
     }
 
+    /// A new message takes the place of an older one.
     fn toast(&self, message: &str) {
-        self.widgets().toasts.add_toast(
+        let toasts = &self.widgets().toasts;
+        toasts.dismiss_all();
+        toasts.add_toast(
             adw::Toast::builder()
                 .title(message)
                 .use_markup(false)
@@ -517,7 +598,7 @@ impl SignWindow {
     fn ask_discard(&self) {
         self.confirm(
             "Close without saving?",
-            "Your signatures and drawing will be lost.",
+            "Your signatures and marks will be lost.",
             ("Close", adw::ResponseAppearance::Destructive),
             |window| {
                 window.editor().mark_saved();
@@ -526,8 +607,9 @@ impl SignWindow {
         );
     }
 
-    /// Saves a signed copy, after any warnings.
+    /// Saves a copy with the marks, after any warnings.
     pub fn save(&self) {
+        self.widgets().panel.close();
         let Some(document) = self.document() else {
             return;
         };
@@ -539,6 +621,7 @@ impl SignWindow {
             bytes: document.source().bytes().to_vec(),
             password: document.password().map(str::to_owned),
             marks: self.editor().to_save(),
+            has_signature: self.editor().has_signature(),
         });
         self.set_saving(true);
         let weak = self.downgrade();
@@ -630,7 +713,10 @@ impl SignWindow {
                         dialog.add_response("close", "Close");
                         dialog.present(Some(&window));
                     } else {
-                        window.toast(&format!("Saved as {}", saved.name()));
+                        window.toast(&format!(
+                            "Saved as {}. Marks can be changed only until you close.",
+                            saved.name()
+                        ));
                     }
                 }
                 Ok(Err(failure)) => window.save_failed(&failure, &job, &flatten),
@@ -686,11 +772,8 @@ impl SignWindow {
                     editor.attach(window.viewer());
                     window.imp().info.replace(Some(info));
                     window.update_tools();
-                    if window.imp().sign_when_ready.take() {
-                        window.add_signature();
-                    }
                 }
-                Err(_) => window.toast("You can read this file, but not sign it"),
+                Err(_) => window.toast("You can read this file, but not write on it"),
             }
         });
     }
@@ -722,10 +805,6 @@ impl SignWindow {
     }
 
     fn choose_files(&self) {
-        self.choose(false);
-    }
-
-    fn choose(&self, then_sign: bool) {
         let filter = gtk::FileFilter::new();
         filter.set_name(Some("PDF files"));
         filter.add_mime_type("application/pdf");
@@ -738,23 +817,24 @@ impl SignWindow {
             .default_filter(&filter)
             .build();
 
+        self.imp().choosing.set(true);
         let weak = self.downgrade();
         dialog.open_multiple(Some(self), gio::Cancellable::NONE, move |result| {
+            let Some(window) = weak.upgrade() else {
+                return;
+            };
+            window.imp().choosing.set(false);
             // An error here means the picker was closed.
-            let (Some(window), Ok(files)) = (weak.upgrade(), result) else {
+            let Ok(files) = result else {
                 return;
             };
             let Some(app) = window.application().and_downcast::<adw::Application>() else {
                 return;
             };
-            let mut then_sign = then_sign;
             for file in files.iter::<gio::File>().flatten() {
                 match file.path() {
                     Some(path) => {
-                        let opened = open_path(&app, &path);
-                        if std::mem::take(&mut then_sign) {
-                            opened.add_signature();
-                        }
+                        open_path(&app, &path);
                     }
                     None => window.show_message("Only files on this computer can be opened"),
                 }
@@ -798,7 +878,6 @@ impl SignWindow {
 
     fn fail(&self, error: DocumentError) {
         self.imp().key.replace(None);
-        self.imp().sign_when_ready.set(false);
         self.set_title(Some(TITLE));
         self.widgets().title.set_title(TITLE);
         self.show_status(error.message());

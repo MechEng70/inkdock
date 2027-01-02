@@ -3,7 +3,7 @@
 
 //! InkDock signing app.
 
-const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), " (", env!("INKDOCK_COMMIT"), ")");
+const VERSION: &str = env!("INKDOCK_VERSION");
 
 fn main() -> gtk::glib::ExitCode {
     // Only compared with one fixed word.

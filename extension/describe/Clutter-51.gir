@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+Copyright (C) 2026 MechEng70
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Only for making InkDockPen-1.typelib, which names GNOME's own Clutter.Event. The
+real description of Clutter is a part of GNOME and is used when InkDock runs.
+-->
+<repository version="1.2"
+            xmlns="http://www.gtk.org/introspection/core/1.0"
+            xmlns:c="http://www.gtk.org/introspection/c/1.0"
+            xmlns:glib="http://www.gtk.org/introspection/glib/1.0">
+  <include name="GObject" version="2.0"/>
+  <namespace name="Clutter" version="51"
+             shared-library="libmutter-clutter-51.so.0"
+             c:identifier-prefixes="Clutter" c:symbol-prefixes="clutter">
+    <union name="Event" c:type="ClutterEvent"/>
+  </namespace>
+</repository>

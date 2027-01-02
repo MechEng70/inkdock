@@ -27,6 +27,8 @@ pub enum PdfError {
     EmptyInk,
     /// A form field can no longer be flattened as asked.
     Field,
+    /// A stored line is not there any more, or another program changed it.
+    Line,
     /// The new file did not pass our own check.
     Verify,
 }
@@ -39,6 +41,7 @@ impl fmt::Display for PdfError {
             Self::Page => "This page cannot be used.",
             Self::EmptyInk => "There is no ink to add.",
             Self::Field => "A form field could not be changed safely.",
+            Self::Line => "A mark could not be changed safely.",
             Self::Verify => "The new file did not pass its check.",
         })
     }
@@ -175,8 +178,15 @@ pub(crate) fn array(o: QPdfObject) -> Option<QPdfArray> {
 }
 
 pub(crate) fn number(o: QPdfObject) -> Option<f64> {
-    matches!(o.get_type(), QPdfObjectType::Integer | QPdfObjectType::Real)
-        .then(|| QPdfScalar::from(o).as_f64())
+    let kind = o.get_type();
+    matches!(kind, QPdfObjectType::Integer | QPdfObjectType::Real)
+        .then(|| {
+            let o = QPdfScalar::from(o);
+            // The library follows the desktop's region: where a comma is the
+            // decimal sign, it reads 595.28 as 595. So the text is read here.
+            let read = (kind == QPdfObjectType::Real).then(|| o.as_real().parse().ok());
+            read.flatten().unwrap_or_else(|| o.as_f64())
+        })
         .filter(|v| v.is_finite())
 }
 

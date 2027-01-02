@@ -49,6 +49,16 @@ check "the limits are set" "67108864 0 4 1" "$(INKDOCK_LIMITED_MAX=64M run bash 
   cd "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)" &&
   echo "$(cat memory.max) $(cat memory.swap.max) $CARGO_BUILD_JOBS $(cat memory.oom.group)"')"
 
+# Three quarters of all processors, whatever this computer has.
+quota=$(($(nproc --all) * 75000))
+# shellcheck disable=SC2016 # For the shell inside.
+check "a quarter of the processor stays free" "$quota 100000" "$(run bash -c '
+  cat "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/cpu.max"')"
+# shellcheck disable=SC2016
+check "everything else comes first, for the processor and the disk" "1 19 idle" "$(run bash -c '
+  cd "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/.." &&
+  echo "$(cat cpu.idle) $(nice) $(ionice | cut -d: -f1)"')"
+
 run bash "$dir/leaves.sh" "$dir/pid" go
 check "keeps the result" 3 $?
 until_ok is_gone "$(cat "$dir/pid")"
@@ -76,4 +86,24 @@ run true
 check "the next one does" 0 $?
 until_ok is_gone "$(cat "$dir/pid")"
 check "completely" "0 nothing" "$? $(left)"
+
+# The larger tests take several turns, each through limited.sh.
+. tests/desktop/sandbox.sh
+cat >"$dir/part.sh" <<'P'
+#!/bin/bash
+echo "$*" >>"$OUT"
+[ "$(wc -l <"$OUT")" != "${BUSY:-0}" ] || { echo "InkDock's checks are already running. Wait until they are done."; exit 1; }
+[ "$1" != bad ]
+P
+chmod +x "$dir/part.sh"
+export OUT=$dir/turns INKDOCK_TURN_WAIT=0
+turns() { # turns <the time that another check runs> <parts of a turn> ...
+  rm -f "$OUT"
+  BUSY=$1 take_turns "$dir/part.sh" "${@:2}" >/dev/null
+  echo "$? $(paste -sd , "$OUT")"
+}
+check "every turn is taken, with its parts" "0 a b,c" "$(turns 0 "a b" c)"
+check "one that failed is not forgotten" "1 a,bad,c" "$(turns 0 a bad c)"
+check "a later one waits for another check" "0 a,b,b" "$(turns 2 a b)"
+check "the first one is refused" "1 a" "$(turns 1 a b)"
 exit "$failures"

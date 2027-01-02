@@ -1,0 +1,8 @@
+    for (const [id, name, icon] of [
+      ["later-1", "Write over", "document-edit-symbolic"],
+      ["later-2", "Send up", "go-up-symbolic"],
+      ["later-3", "Clear", "edit-clear-all-symbolic"],
+      ["later-4", "Keyboard", "input-keyboard-symbolic"],
+      ["later-5", "Touchpad", "input-touchpad-symbolic"],
+    ])
+      this._actors[id] = new Button(id, name, icon, () => {}).actor;

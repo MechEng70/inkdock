@@ -9,6 +9,32 @@ export const overlap = (a, b) =>
   a.y < b.y + b.height &&
   b.y < a.y + a.height;
 
+// What is left of a screen beside the parts that others keep for themselves. Such
+// a part counts for the edge that GNOME thinks it belongs to.
+export function leftOver(screen, parts) {
+  let [left, top] = [screen.x, screen.y];
+  let [right, bottom] = [screen.x + screen.width, screen.y + screen.height];
+  const ends = { right, bottom };
+  for (const part of parts.filter((p) => overlap(p, screen))) {
+    const [x, y] = [part.x + part.width, part.y + part.height];
+    const at = {
+      left: part.x <= screen.x,
+      top: part.y <= screen.y,
+      right: x >= ends.right,
+      bottom: y >= ends.bottom,
+    };
+    const isAcross = at.left && at.right;
+    const isDown = at.top && at.bottom;
+    if (isAcross && !at.top && !at.bottom) continue;
+    if (isDown && !isAcross && !at.left && !at.right) continue;
+    if (!isAcross && at.left) left = Math.max(left, x);
+    else if (at.top && !(isDown && !isAcross)) top = Math.max(top, y);
+    else if (!isAcross && at.right) right = Math.min(right, part.x);
+    else if (at.bottom) bottom = Math.min(bottom, part.y);
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 const clamp = (value, least, most) =>
   Math.max(least, Math.min(value, Math.max(least, most)));
 

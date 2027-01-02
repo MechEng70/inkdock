@@ -18,11 +18,21 @@ use crate::signing_box::fill;
 
 /// Free space around the ink, in millimetres.
 const MARGIN: f64 = 3.0;
-/// 300 dots per inch, for files and for sending in high resolution.
+/// 300 dots per inch, for files and for copying in high resolution.
 pub const FINE: f64 = 300.0 / 25.4;
-/// A picture never gets larger than this. A drawing over the whole canvas in
-/// high resolution stays below it.
-const MAX_PIXELS: f64 = 100_000_000.0;
+/// A picture never gets larger than this, which takes 200 MB of memory while it
+/// is made. A drawing over the whole canvas in high resolution would be 75
+/// million. Other programs have to open it too.
+const MAX_PIXELS: f64 = 50_000_000.0;
+/// The drawing library cannot make a picture with a longer side.
+const MAX_SIDE: f64 = 32_000.0;
+
+/// The bytes of a file.
+pub struct Exported {
+    pub data: Vec<u8>,
+    /// It has less detail than was asked for, because the drawing is so large.
+    pub is_coarser: bool,
+}
 
 pub struct Export<'a> {
     pub lines: &'a [Rc<Line>],
@@ -48,11 +58,18 @@ impl Export<'_> {
     }
 
     /// A PNG with `dots` in a millimetre, for a screen that has `screen`.
-    pub fn png(&self, dots: f64, screen: f64) -> Option<Vec<u8>> {
+    pub fn png(&self, dots: f64, screen: f64) -> Option<Exported> {
         let area = self.area()?;
         // Less fine rather than cut off.
-        let size = area.width() * area.height() * (dots / self.per_mm).powi(2);
-        let dots = dots * (MAX_PIXELS / size).sqrt().min(1.0);
+        let (wide, high) = (
+            area.width() * dots / self.per_mm,
+            area.height() * dots / self.per_mm,
+        );
+        let part = (MAX_PIXELS / (wide * high))
+            .sqrt()
+            .min(MAX_SIDE / wide.max(high))
+            .min(1.0);
+        let dots = dots * part;
         let scale = dots / self.per_mm;
         let pixels = |v: f64| (v * scale).ceil().max(1.0) as i32;
         let (width, height) = (pixels(area.width()), pixels(area.height()));
@@ -72,12 +89,10 @@ impl Export<'_> {
             Ok(out)
         };
         let png = paint().ok()?;
-        Some(with_size(
-            &png,
-            (width as u32, height as u32),
-            dots,
-            dots / screen,
-        ))
+        Some(Exported {
+            data: with_size(&png, (width as u32, height as u32), dots, dots / screen),
+            is_coarser: part < 1.0,
+        })
     }
 
     pub fn svg(&self) -> Option<String> {
@@ -247,7 +262,8 @@ mod tests {
             transparent,
         }
         .png(FINE, PER_MM)
-        .unwrap();
+        .unwrap()
+        .data;
         let surface = cairo::ImageSurface::create_from_png(&mut png.as_slice()).unwrap();
         (png, surface)
     }
@@ -311,7 +327,7 @@ mod tests {
 
     #[test]
     fn with_the_pixels_of_a_screen_it_is_as_large_as_it_was_drawn() {
-        // Drawn on one screen, sent from another with more pixels.
+        // Drawn on one screen, copied on another with more pixels.
         for screen in [PER_MM, 7.5] {
             let s = sketch();
             let export = Export {
@@ -319,13 +335,61 @@ mod tests {
                 per_mm: PER_MM,
                 transparent: false,
             };
-            let png = export.png(screen, screen).unwrap();
+            let png = export.png(screen, screen).unwrap().data;
             let p = cairo::ImageSurface::create_from_png(&mut png.as_slice()).unwrap();
             assert!((f64::from(p.width()) / screen - 106.0).abs() < 0.4);
             let at = (0..png.len()).find(|&i| png[i..].starts_with(b"pHYs"));
             let at = at.unwrap() + 4;
             let per_metre = u32::from_be_bytes(png[at..at + 4].try_into().unwrap());
             assert_eq!(per_metre, (screen * 1000.0).round() as u32);
+        }
+    }
+
+    #[test]
+    fn a_huge_drawing_gets_less_detail_and_says_so() {
+        let line = |s: &mut Sketch, points: [(f64, f64); 2]| {
+            s.start_line(Pen {
+                color: Color(0, 0, 0),
+                style: PenStyle {
+                    min_width: PER_MM,
+                    max_width: PER_MM,
+                },
+            });
+            for (x, y) in points {
+                s.add(Sample {
+                    x: x * PER_MM,
+                    y: y * PER_MM,
+                    pressure: 0.5,
+                });
+            }
+            s.end_line();
+        };
+        // The whole canvas, a very long line, and one that is not special.
+        for (wide, high, dots, is_coarser) in [
+            (890.0, 590.0, FINE, true),
+            (890.0, 590.0, PER_MM, false),
+            (4000.0, 1.0, FINE, true),
+            (890.0, 1.0, FINE, false),
+        ] {
+            let mut s = Sketch::default();
+            line(&mut s, [(0.0, 0.0), (wide, high)]);
+            let export = Export {
+                lines: s.lines(),
+                per_mm: PER_MM,
+                transparent: false,
+            };
+            let png = export.png(dots, PER_MM).unwrap();
+            assert_eq!(png.is_coarser, is_coarser, "{wide} by {high}");
+            let side = |at: usize| u32::from_be_bytes(png.data[at..at + 4].try_into().unwrap());
+            let (w, h) = (f64::from(side(16)), f64::from(side(20)));
+            assert!(
+                w * h <= MAX_PIXELS * 1.001 && w.max(h) <= MAX_SIDE + 1.0,
+                "{w} {h}"
+            );
+            // Its real size is still right.
+            let at = (0..png.data.len()).find(|&i| png.data[i..].starts_with(b"pHYs"));
+            let per_mm = f64::from(side(at.unwrap() + 4)) / 1000.0;
+            assert!((w / per_mm - wide - 7.0).abs() < 1.0, "{w} {per_mm}");
         }
     }
 
@@ -350,6 +414,44 @@ mod tests {
         assert!(svg.contains("#c80000") && svg.contains("#0000c8") && svg.contains("<rect"));
         assert!(!svg.contains("<image") && !svg.contains("NaN") && !svg.contains("-"));
         assert!(!export(true).contains("<rect"));
+    }
+
+    #[test]
+    fn every_color_is_kept_exactly() {
+        // Each value of red, green and blue at least once.
+        for v in 0..=255_u8 {
+            let color = Color(v, v.wrapping_mul(7).wrapping_add(3), 255 - v);
+            let mut s = Sketch::default();
+            s.start_line(Pen {
+                color,
+                style: PenStyle {
+                    min_width: 2.0 * PER_MM,
+                    max_width: 2.0 * PER_MM,
+                },
+            });
+            for x in [0.0, 5.0 * PER_MM] {
+                s.add(Sample {
+                    x,
+                    y: 0.0,
+                    pressure: 1.0,
+                });
+            }
+            s.end_line();
+            for transparent in [false, true] {
+                let export = Export {
+                    lines: s.lines(),
+                    per_mm: PER_MM,
+                    transparent,
+                };
+                let png = export.png(PER_MM, PER_MM).unwrap().data;
+                let mut p = cairo::ImageSurface::create_from_png(&mut png.as_slice()).unwrap();
+                let (x, y) = (p.width() as usize / 2, p.height() as usize / 2);
+                let Color(r, g, b) = color;
+                assert_eq!(pixel(&mut p, x, y), [b, g, r, 255]);
+                let wanted = format!("fill=\"#{r:02x}{g:02x}{b:02x}\" d=");
+                assert!(export.svg().unwrap().contains(&wanted), "{wanted}");
+            }
+        }
     }
 
     #[test]

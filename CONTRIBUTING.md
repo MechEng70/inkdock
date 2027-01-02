@@ -24,8 +24,9 @@ The tests start private GNOME sessions. Each holds about 0.5 to 1 GB of memory. 
   scripts/limited.sh cargo clippy --workspace --all-targets --locked
   scripts/limited.sh cargo test --workspace --locked
   ```
-  `scripts/check.sh`, `tests/toolbar.sh`, `tests/ui.sh` and `tests/service.sh` use the wrapper by themselves.
-- The wrapper needs **10 GB of available memory** to start. It stops the run above 8 GB of memory plus 1 GB of swap, or after 15 minutes. It uses at most 4 build jobs.
+  `scripts/check.sh`, `tests/toolbar.sh`, `tests/ui.sh`, `tests/draw.sh` and `tests/service.sh` use the wrapper by themselves.
+- The wrapper needs **10 GB of available memory** to start. It stops the run above 8 GB of memory plus 1 GB of swap, or after 15 minutes. It uses at most 4 build jobs and three quarters of the processor.
+- Test desktops draw on the processor, never on the graphics chip, because the chip has hung in tests and froze the real desktop. See [docs/dev-tools.md](docs/dev-tools.md). `tests/draw.sh --real-chip` is the only exception, for measuring. It can freeze your desktop.
 - One run at a time, one test desktop at a time. Do not start test runs side by side, by hand or with agents.
 - `tests/manual/memory-limit.sh` causes a real out-of-memory message on your desktop. Run it only if you changed `scripts/limited.sh`.
 
@@ -34,7 +35,7 @@ The tests start private GNOME sessions. Each holds about 0.5 to 1 GB of memory. 
 On Fedora 45:
 
 ```
-sudo dnf install rust cargo clippy rustfmt gcc gcc-c++ clang-devel gtk4-devel libadwaita-devel poppler-glib-devel qpdf-devel pulseaudio-libs-devel mutter-devkit qpdf poppler-utils bubblewrap ShellCheck python3-gobject nodejs-npm pipewire-utils pipewire-pulseaudio pulseaudio-utils v4l-utils firefox
+sudo dnf install rust cargo clippy rustfmt gcc gcc-c++ clang-devel gtk4-devel libadwaita-devel poppler-glib-devel qpdf-devel pulseaudio-libs-devel mutter-devkit gobject-introspection-devel qpdf poppler-utils bubblewrap ShellCheck python3-gobject nodejs-npm pipewire-utils pipewire-pulseaudio pulseaudio-utils v4l-utils firefox
 ```
 
 |                 |                                                                                                                                                                                                                      |
@@ -66,11 +67,16 @@ This runs formatting, lint and all tests. `--offline` skips `cargo audit`, Semgr
 
 You do not need these to contribute.
 
-- `scripts/screen-power-test.sh` is a one-time hardware experiment. It must be run with sudo (`sudo bash scripts/screen-power-test.sh`), because it writes to the screen's power switch and reads debug data from the firmware. It turns the lower screen off for about 10 seconds and sets a system timer to turn it back on. Before it starts, it prints this rescue command:
+- `scripts/screen-power-test.sh` is a one-time hardware experiment. It works only on the ASUS UX8402VV. On every other laptop it stops before it changes anything, and no option goes around that. It must be run with sudo (`sudo bash scripts/screen-power-test.sh`), because it writes to the screen's power switch and reads debug data from the firmware. It turns the lower screen off for about 10 seconds and sets a system timer to turn it back on. Before it starts, it prints this rescue command:
   ```
     sudo bash /run/inkdock-screen-test/restore
   ```
-  It tries to turn the lower screen on again. It needs root for the same reason. It changes only the screen's power and brightness. If you skip it while the screen is dark, see "Get it back" in the README. There is nothing to undo.
+  It tries to turn the lower screen on again. It needs root for the same reason. It changes only the screen's power and brightness. If you skip it while the screen is dark, see [Get it back](docs/get-it-back.md). There is nothing to undo.
+- `scripts/input-off-test.sh` is another one-time hardware experiment, only for the ASUS UX8402VV. `scripts/input-off-test.sh look` only reads and needs no sudo. With sudo and `touchpad` or `keyboard` it turns that device off for at most 10 seconds, and a system timer turns it on again. It needs root because only root can write to that switch. Its rescue command:
+  ```
+    sudo bash /run/inkdock-input-test/restore
+  ```
+  It turns every input device on. Nothing stays after a restart.
 
 ## Logs and issues
 

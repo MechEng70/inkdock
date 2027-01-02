@@ -31,7 +31,7 @@ X
       --setenv INKDOCK_SANDBOX 1 bash /tmp/test.sh "$1"
   }
   pids=()
-  for c in normal reversed killed refused no-timer; do
+  for c in normal reversed killed refused no-timer other-model longer-name shorter-name no-name empty-name; do
     run "$c" &
     pids+=($!)
   done
@@ -47,6 +47,37 @@ mkdir -p "$s" "$d"
 echo 203 | tee "$s/brightness" >"$s/actual_brightness"
 echo 0 >"$s/bl_power"
 echo 'DSTS(0x50031) = 0x10001' >"$d/dsts"
+mkdir -p /sys/class/dmi/id
+board=/sys/class/dmi/id/board_name
+echo UX8402VV >"$board"
+is_known=yes
+case $case in
+  other-model) echo UX582ZW >"$board" ;;
+  longer-name) echo UX8402VVA >"$board" ;;
+  shorter-name) echo UX8402V >"$board" ;;
+  no-name) rm "$board" ;;
+  empty-name) : >"$board" ;;
+  *) false ;;
+esac && is_known=no
+if [ "$is_known" = no ]; then
+  # Any write shows, also one that changes nothing.
+  touch -d @1 "$s"/* "$d"/*
+  before=$(stat -c '%n %Y %s' "$s"/* "$d"/*)
+  # Whatever is given to it: there is no way around.
+  for given in "" --force --untested-hardware UX8402VV; do
+    printf 'yes\ny\ny\n' | INKDOCK_TEST_COMPUTER=UX8402VV TESTED_MODEL=UX8402VV \
+      model=UX8402VV board=UX8402VV bash /tmp/script.sh $given >/tmp/out 2>&1
+    result=$?
+    if [ "$result" != 1 ] || ! grep -q '^Stopped, nothing was changed: .*UX8402VV' /tmp/out ||
+      [ -e /run/inkdock-screen-test ] || [ "$before" != "$(stat -c '%n %Y %s' "$s"/* "$d"/*)" ]; then
+      echo "FAIL  $case: did not stop first (given: ${given:-nothing}, result $result)"
+      cat /tmp/out
+      exit 1
+    fi
+  done
+  echo "ok    $case: stops before any change"
+  exit 0
+fi
 on_at=0
 [ "$case" = reversed ] && on_at=4
 [ "$case" = reversed ] && echo 4 >"$s/bl_power"

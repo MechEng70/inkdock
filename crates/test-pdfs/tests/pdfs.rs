@@ -148,6 +148,57 @@ fn user_unit() {
 }
 
 #[test]
+fn cropped_unit() {
+    let pdf = test_pdfs::cropped_unit(270, 200.0);
+    check(&pdf);
+    has(&json(&pdf), "\"/UserUnit\": 200");
+    let i = info(&pdf);
+    has(&i, "Page 1 rot: 270");
+    has(&i, "Page 1 CropBox: 100.25 150.50 500.00 650.00");
+}
+
+#[test]
+fn notes() {
+    let pdf = test_pdfs::notes();
+    check(&pdf);
+    let j = json(&pdf);
+    for kind in ["Highlight", "Ink", "Text", "Popup"] {
+        has(&j, &format!("\"/Subtype\": \"/{kind}\""));
+    }
+    let shared = test_pdfs::shared_notes();
+    check(&shared);
+    let raw = String::from_utf8_lossy(&shared);
+    assert_eq!(raw.matches("/Annots 4 0 R").count(), 2);
+}
+
+#[test]
+fn drawing_notes() {
+    for have_looks in [true, false] {
+        let pdf = test_pdfs::drawing_notes(270, have_looks);
+        check(&pdf);
+        has(&info(&pdf), "Page 1 rot: 270");
+        let raw = String::from_utf8_lossy(&pdf);
+        for (kind, ..) in test_pdfs::DRAWING_NOTES {
+            has(&raw, &format!("/Subtype /{kind} "));
+        }
+        assert_eq!(raw.matches("/S /C").count(), 2);
+        assert_eq!(raw.matches("/AP").count(), if have_looks { 4 } else { 0 });
+    }
+}
+
+#[test]
+fn sheet() {
+    let pdf = test_pdfs::sheet(&["1. (a) \\ b"]);
+    check(&pdf);
+    let i = info(&pdf);
+    // 11 x 17 inches, stored upright and shown turned.
+    has(&i, "Page 1 size: 792 x 1224 pts");
+    has(&i, "Page 1 rot: 90");
+    has(&String::from_utf8_lossy(&pdf), "(1. \\(a\\) \\\\ b) Tj");
+    assert_eq!(test_pdfs::sheet_places().len(), 12);
+}
+
+#[test]
 fn content_variants() {
     for pdf in [test_pdfs::unbalanced(), test_pdfs::content_array()] {
         check(&pdf);
@@ -303,4 +354,56 @@ fn signed() {
         &dir.file(&tampered),
     );
     has(&text(&out), "Digest Mismatch");
+}
+
+/// The user opens this page in several PDF programs, so it must be a good file.
+#[test]
+fn highlighters() {
+    use test_pdfs::{BARS, Way, column};
+    let yellow = (255, 230, 0);
+    let ways = [
+        ("Multiply", 1.0, true),
+        ("See-through, 40 percent", 0.4, false),
+        ("Both: Multiply and 50 percent", 0.5, true),
+    ]
+    .map(|(title, strength, multiply)| Way {
+        title,
+        color: yellow,
+        strength,
+        multiply,
+    });
+    let pdf = test_pdfs::highlighters(&ways);
+    check(&pdf);
+    let dir = Scratch::new();
+    let path = dir.file(&pdf);
+    let out = Command::new("pdftoppm")
+        .args(["-r", "72"])
+        .arg(&path)
+        .output()
+        .expect("run pdftoppm");
+    assert!(out.status.success(), "{}", text(&out));
+    let pixels = &out.stdout[out.stdout.len() - 612 * 792 * 3..];
+    let at = |x: f64, y: f64| {
+        let i = (y as usize * 612 + x as usize) * 3;
+        [pixels[i], pixels[i + 1], pixels[i + 2]]
+    };
+    let near = |got: [u8; 3], want: [u8; 3]| got.iter().zip(want).all(|(a, b)| a.abs_diff(b) < 4);
+    for (i, want) in [[255, 230, 0], [255, 245, 153], [255, 242, 128]]
+        .into_iter()
+        .enumerate()
+    {
+        let x = column(i);
+        // Behind the text of each bar, and where two lines cross.
+        for (_, y, high) in BARS {
+            let got = at(x + 152.0, y + high / 2.0);
+            assert!(near(got, want), "column {i} at {y}: {got:?}");
+        }
+        for y in [645.0, 666.0, 690.0] {
+            let got = at(x + 77.0, y);
+            assert!(near(got, want), "crossing {i} at {y}: {got:?}");
+        }
+    }
+    if let Some(folder) = std::env::var_os("INKDOCK_TEST_FILES") {
+        std::fs::write(PathBuf::from(folder).join("highlighter-test.pdf"), &pdf).expect("write");
+    }
 }

@@ -8,7 +8,11 @@
 use std::{path::PathBuf, process::Command};
 
 use ink_core::{Point, Rect, placement::ink_to_page};
-use pdf_ink::{Mark, inspect};
+use pdf_ink::{INK, Mark, inspect};
+use qpdf::{
+    QPdf, QPdfArray, QPdfDictionary, QPdfObject, QPdfObjectLike, QPdfObjectType, QPdfStream,
+    StreamDecodeLevel,
+};
 
 /// Half a millimetre in points.
 pub const TOLERANCE: f64 = 0.5 * 72.0 / 25.4;
@@ -56,6 +60,8 @@ pub fn mark(bytes: &[u8], password: Option<&str>, page: usize, target: Rect) -> 
         page,
         shapes,
         to_page: ink_to_page(bounds, target, &geometry),
+        color: INK,
+        darkens: false,
     }
 }
 
@@ -64,6 +70,11 @@ pub struct Picture {
     pub pixels: Vec<u8>,
 }
 impl Picture {
+    pub fn color_at(&self, x: f64, y: f64) -> [u8; 3] {
+        let px = |v: f64| (v * DPI / 72.0) as usize;
+        let i = (px(y) * self.width + px(x)) * 3;
+        [self.pixels[i], self.pixels[i + 1], self.pixels[i + 2]]
+    }
     pub fn is_ink(&self, x: usize, y: usize) -> bool {
         let i = (y * self.width + x) * 3;
         let near = |v: u8, want: i32| (i32::from(v) - want).abs() < 14;
@@ -174,4 +185,58 @@ pub fn images(bytes: &[u8], password: &str) -> usize {
         .lines()
         .count()
         .saturating_sub(2)
+}
+
+/// An object with all it leads to, as text. Object numbers are left out,
+/// because each new file has its own.
+fn contents(o: &QPdfObject, seen: &mut Vec<(u32, u32)>) -> String {
+    let id = (o.get_id(), o.get_generation());
+    if id.0 != 0 {
+        if seen.contains(&id) {
+            return "(seen)".into();
+        }
+        seen.push(id);
+    }
+    let entries = |d: &QPdfDictionary, seen: &mut Vec<_>| {
+        let mut keys = d.keys();
+        keys.sort();
+        let skipped = ["/P", "/Length", "/Filter", "/DecodeParms"];
+        keys.retain(|k| !skipped.contains(&k.as_str()));
+        keys.iter()
+            .map(|k| format!("{k} {} ", contents(&d.get(k).unwrap(), seen)))
+            .collect::<String>()
+    };
+    match o.get_type() {
+        QPdfObjectType::Dictionary => format!("<<{}>>", entries(&o.clone().into(), seen)),
+        QPdfObjectType::Array => QPdfArray::from(o.clone())
+            .iter()
+            .map(|i| contents(&i, seen) + " ")
+            .collect(),
+        QPdfObjectType::Stream => {
+            let s = QPdfStream::from(o.clone());
+            let data = s.get_data(StreamDecodeLevel::Generalized).unwrap();
+            format!("{} {:?}", entries(&s.get_dictionary(), seen), data.as_ref())
+        }
+        _ => o.to_binary(),
+    }
+}
+
+/// Everything in the page's list of notes, and which page each one names.
+pub fn contents_of(bytes: &[u8], page: usize) -> Vec<String> {
+    let doc = QPdf::read_from_memory(bytes).unwrap();
+    let pages = doc.get_pages().unwrap();
+    let list = pages[page].get("/Annots");
+    let named = |note: &QPdfObject| {
+        let note = (note.get_type() == QPdfObjectType::Dictionary)
+            .then(|| QPdfDictionary::from(note.clone()))?;
+        let id = note.get("/P")?.get_id();
+        Some(pages.iter().position(|p| p.get_id() == id))
+    };
+    list.map(|l| {
+        QPdfArray::from(l)
+            .iter()
+            .map(|o| format!("{:?} {}", named(&o), contents(&o, &mut Vec::new())))
+            .collect()
+    })
+    .unwrap_or_default()
 }

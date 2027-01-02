@@ -7,8 +7,8 @@ use std::path::Path;
 
 use adw::prelude::*;
 use gtk::graphene;
-use ink_core::{Point, Rect};
-use sign_app::{editor::Mode, marks::Kind, window::SignWindow};
+use ink_core::{Point, Rect, sketch::Color};
+use sign_app::{editor::Mode, window::SignWindow};
 
 use super::{buttons, close_all, open, pointer::Pointer, rendered, settle, shot, wait, window_for};
 
@@ -17,7 +17,7 @@ pub const LOWER_TOP: f64 = 800.0;
 
 /// Where a spot on a page is on the desktop. The window must be fullscreen on
 /// the first screen, so that its corner is at 0, 0.
-fn spot(window: &SignWindow, page: usize, x: f64, y: f64) -> (f64, f64) {
+pub fn spot(window: &SignWindow, page: usize, x: f64, y: f64) -> (f64, f64) {
     let view = window.viewer().pages()[page].clone();
     let scale = view.view_scale();
     let p = view
@@ -35,12 +35,20 @@ pub fn middle_of(widget: &impl IsA<gtk::Widget>, root: &impl IsA<gtk::Widget>) -
 }
 
 pub fn button(root: &impl IsA<gtk::Widget>, label: &str) -> gtk::Button {
+    find_button(root, label).unwrap_or_else(|| panic!("no button {label}"))
+}
+
+pub fn find_button(root: &impl IsA<gtk::Widget>, label: &str) -> Option<gtk::Button> {
     let mut found = Vec::new();
     buttons(root.upcast_ref(), &mut found);
+    // One with two lines has its name instead of a label.
+    found.retain(|b| b.label().as_deref() == Some(label) || b.widget_name() == label);
+    // One that shows, if there are two with the same words.
     found
-        .into_iter()
-        .find(|b| b.label().as_deref() == Some(label))
-        .unwrap_or_else(|| panic!("no button {label}"))
+        .iter()
+        .find(|b| b.is_mapped())
+        .or(found.first())
+        .cloned()
 }
 
 pub fn ready(app: &adw::Application, path: &Path) -> SignWindow {
@@ -94,8 +102,13 @@ pub fn place_target(window: &SignWindow) {
         .choose(0, ink_core::placement::Target::Click(at));
 }
 
-/// The box around the ink on a page of a saved file, in points.
+/// The box around the ink of a signature on a page of a saved file, in points.
 fn ink_in(path: &Path, page: i32) -> Option<Rect> {
+    colored(path, page, pdf_ink::INK, 1.0)
+}
+
+/// The box around all that has this color on white paper.
+pub fn colored(path: &Path, page: i32, Color(r, g, b): Color, strength: f64) -> Option<Rect> {
     const SCALE: f64 = 2.0;
     let bytes = gtk::glib::Bytes::from_owned(std::fs::read(path).unwrap());
     let pdf = poppler::Document::from_bytes(&bytes, None).unwrap();
@@ -114,8 +127,11 @@ fn ink_in(path: &Path, page: i32) -> Option<Rect> {
     let data = surface.take_data().unwrap();
     let mut found: Option<Rect> = None;
     for (i, p) in data.as_chunks::<4>().0.iter().enumerate() {
-        let near = |v: u8, want: i32| (i32::from(v) - want).abs() < 14;
-        if near(p[0], 41) && near(p[1], 10) && near(p[2], 10) {
+        let near = |v: u8, want: u8| {
+            let want = f64::from(want) * strength + 255.0 * (1.0 - strength);
+            (f64::from(v) - want).abs() < 14.0
+        };
+        if near(p[0], b) && near(p[1], g) && near(p[2], r) {
             let x = (i % (stride / 4)) as f64 / SCALE;
             let y = (i / (stride / 4)) as f64 / SCALE;
             let here = Rect::from_corners(Point::new(x, y), Point::new(x, y));
@@ -130,7 +146,7 @@ fn ink_in(path: &Path, page: i32) -> Option<Rect> {
     found
 }
 
-fn close_to(a: &Rect, b: &Rect, by: f64) {
+pub fn close_to(a: &Rect, b: &Rect, by: f64) {
     for (a, b) in [(a.x0, b.x0), (a.y0, b.y0), (a.x1, b.x1), (a.y1, b.y1)] {
         assert!((a - b).abs() < by, "{a} is not {b}");
     }
@@ -142,21 +158,13 @@ pub fn sign(app: &adw::Application, dir: &Path) {
     drag_a_box_and_cancel(app, dir, &mouse);
 }
 
-pub fn draw(app: &adw::Application, dir: &Path) {
-    let mouse = Pointer::new();
-    draw_erase_undo(app, dir, &mouse);
-    warns_about_a_digital_signature(app, dir);
-    asks_for_a_file_first(app);
-}
-
 fn click_sign_move_save(app: &adw::Application, dir: &Path, mouse: &Pointer) {
     let path = dir.join("contract.pdf");
     let original = test_pdfs::cropped(90);
     std::fs::write(&path, &original).unwrap();
     let window = ready(app, &path);
 
-    // As the toolbar does it.
-    app.activate_action("add-signature", None);
+    button(&window, "Signature").emit_clicked();
     settle();
     assert_eq!(window.editor().mode(), Mode::Place);
     shot(&window, "place.png");
@@ -292,60 +300,8 @@ fn drag_a_box_and_cancel(app: &adw::Application, dir: &Path, mouse: &Pointer) {
     close_all(app);
 }
 
-fn draw_erase_undo(app: &adw::Application, dir: &Path, mouse: &Pointer) {
-    let path = dir.join("draw.pdf");
-    std::fs::write(&path, test_pdfs::rotated(270)).unwrap();
-    let window = ready(app, &path);
-    window.editor().set_mode(Mode::Draw);
-    let line = [
-        spot(&window, 0, 100.0, 100.0),
-        spot(&window, 0, 300.0, 140.0),
-    ];
-    mouse.drag(&line);
-    let items = window.editor().items();
-    assert_eq!(items.len(), 1);
-    assert_eq!(items[0].kind, Kind::Drawing);
-    let want = Rect {
-        x0: 100.0,
-        y0: 100.0,
-        x1: 300.0,
-        y1: 140.0,
-    };
-    close_to(&items[0].rect, &want, 3.0);
-
-    window.editor().set_mode(Mode::Erase);
-    let (x, y) = spot(&window, 0, 200.0, 120.0);
-    mouse.drag(&[(x, y - 40.0), (x, y + 40.0)]);
-    assert!(window.editor().is_empty());
-    window.editor().undo();
-    assert_eq!(window.editor().items().len(), 1);
-
-    WidgetExt::activate_action(&window, "win.save", None).unwrap();
-    let saved = dir.join("draw-signed.pdf");
-    wait("saved", || saved.exists() && !window.editor().unsaved());
-    close_to(&ink_in(&saved, 0).unwrap(), &want, 3.0);
-
-    // The same page on the lower screen.
-    WidgetExt::activate_action(&window, "win.lower-screen", None).unwrap();
-    let lower = window.lower_window().unwrap();
-    wait("page on the lower screen", || {
-        lower.is_fullscreen() && lower.width() == 1920
-    });
-    settle();
-    let at = LOWER_TOP + 250.0;
-    mouse.drag(&[(500.0, at), (900.0, at)]);
-    assert_eq!(window.editor().items().len(), 2);
-    if let Some(folder) = std::env::var_os("INKDOCK_UI_SHOTS") {
-        super::screenshot(&lower, &Path::new(&folder).join("lower.png"));
-    }
-    press(mouse, &lower, "Done");
-    assert!(window.lower_window().is_none());
-    assert_eq!(window.editor().mode(), Mode::Select);
-    close_all(app);
-}
-
 /// Puts a small filled shape on page 1, without the mouse.
-fn place_ink(window: &SignWindow, at: Point) {
+pub fn place_ink(window: &SignWindow, at: Point) {
     window.editor().set_mode(Mode::Place);
     window
         .editor()
@@ -370,7 +326,7 @@ fn place_ink(window: &SignWindow, at: Point) {
     );
 }
 
-fn question(window: &SignWindow) -> Option<adw::AlertDialog> {
+pub fn question(window: &SignWindow) -> Option<adw::AlertDialog> {
     window.visible_dialog().and_downcast()
 }
 
@@ -471,7 +427,7 @@ pub fn fields(app: &adw::Application, dir: &Path) {
     close_all(app);
 }
 
-fn warns_about_a_digital_signature(app: &adw::Application, dir: &Path) {
+pub fn warns_about_a_digital_signature(app: &adw::Application, dir: &Path) {
     let path = dir.join("sealed.pdf");
     std::fs::write(&path, test_pdfs::signed().unwrap()).unwrap();
     let window = ready(app, &path);
@@ -486,14 +442,5 @@ fn warns_about_a_digital_signature(app: &adw::Application, dir: &Path) {
     button(&ask, "Cancel").emit_clicked();
     settle();
     assert!(!dir.join("sealed-signed.pdf").exists());
-    close_all(app);
-}
-
-fn asks_for_a_file_first(app: &adw::Application) {
-    app.activate_action("add-signature", None);
-    settle();
-    let windows = sign_app::app::sign_windows(app);
-    assert_eq!(windows.len(), 1);
-    assert!(windows[0].is_empty());
     close_all(app);
 }

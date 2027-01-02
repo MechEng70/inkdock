@@ -28,7 +28,7 @@ if [ "${INKDOCK_SANDBOX:-}" != 1 ]; then
     --ro-bind "$here/uninstall.sh" /tmp/repo/uninstall.sh \
     --ro-bind "$here/extension" /tmp/repo/extension \
     --ro-bind "$here/data" /tmp/repo/data \
-    --ro-bind "$here/README.md" /tmp/repo/README.md \
+    --ro-bind "$here/docs" /tmp/repo/docs \
     --ro-bind "$programs/inkdock" /tmp/repo/target/release/inkdock \
     --ro-bind "$programs/inkdock-sign" /tmp/repo/target/release/inkdock-sign \
     --ro-bind "$programs/inkdock-helper" /tmp/repo/target/release/inkdock-helper \
@@ -205,7 +205,105 @@ for v in 7.3.4 7.3.11-300.fc45.x86_64 7.4.0-0.rc1 7.10.0 8.0.0; do
 done
 echo 7.3.11-300.fc45.x86_64 >"$linux"
 rm "$board"
-stops "an unknown laptop" "made for the ASUS UX8402VV"
+stops "an unknown laptop" "InkDock knows only the lower screen of the ASUS UX8402VV."
+
+# Another computer may have a lower screen that must not be touched. Only where
+# there surely is none is the option not needed.
+dmi=${board%/*}
+driver=/sys/bus/platform/devices/asus-nb-wmi
+again="To try anyway: ./install.sh --untested-hardware"
+echo another >"$board"
+for vendor in '' ' ' '  - ' $'\n'; do
+  echo "$vendor" >"$dmi/sys_vendor"
+  stops "a maker without a name: $(printf %q "$vendor")" "$again"
+done
+rm "$dmi/sys_vendor"
+echo LENOVO >"$dmi/board_vendor"
+stops "a maker that can't be read" "$again"
+mkdir "$dmi/sys_vendor"
+stops "a maker that is no file" "$again"
+rmdir "$dmi/sys_vendor"
+for vendor in 'ASUSTeK COMPUTER INC.' asus 'System by Asus'; do
+  echo "$vendor" >"$dmi/sys_vendor"
+  stops "$vendor without its driver" "$again"
+  echo 'System manufacturer' >"$dmi/sys_vendor"
+  echo "$vendor" >"$dmi/board_vendor"
+  stops "a board by $vendor without its driver" "$again"
+  echo LENOVO >"$dmi/board_vendor"
+done
+mkdir -p "$driver"
+for maker in 'ASUSTeK COMPUTER INC.' LENOVO; do
+  echo "$maker" >"$dmi/sys_vendor"
+  for device in backlight/asus_screenpad backlight/other_screenpad2 leds/asus::screenpad; do
+    mkdir -p "/sys/class/$device"
+    stops "$maker with $device" "$again"
+    rmdir "/sys/class/$device"
+    ln -s /nowhere "/sys/class/$device"
+    stops "$maker with $device as a broken link" "$again"
+    rm "/sys/class/$device"
+  done
+  mkdir -p /sys/class/backlight/intel_backlight
+done
+echo UX8402VV2 >"$board"
+mkdir /sys/class/backlight/asus_screenpad
+stops "a name that is only like the tested one" "$again"
+rmdir /sys/class/backlight/asus_screenpad
+
+# Everything else it checks still counts.
+echo 7.3.3 >"$linux"
+stops "an old Linux without a lower screen too" "InkDock needs Linux 7.3.4 or newer."
+echo 7.3.11-300.fc45.x86_64 >"$linux"
+rm "$board"
+
+# Nothing to switch, so a note is enough, and no keys are taken for it.
+hotkeys() { gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings; }
+without() { # without <what>
+  local keys
+  keys=$(hotkeys)
+  bash /tmp/repo/install.sh >/tmp/out
+  check "$1: installs with a note" "0 1 0" \
+    "$? $(grep -c 'Linux shows no ASUS lower screen on this computer, so the toolbar is on the main screen' /tmp/out) $(grep -c 'will not switch\|Switching the lower screen' /tmp/out)"
+  check "$1: no choice is stored" no "$([ -e "$choice" ] && echo yes || echo no)"
+  check "$1: the keys stay the user's" "$keys" "$(hotkeys)"
+  check "$1: the cameras still need the helper" 1 "$(grep -c '^Switching the cameras needs root' /tmp/out)"
+  bash /tmp/repo/uninstall.sh >/tmp/out 2>&1
+  check "$1: and uninstalls" "0 no $keys" "$? $([ -e "$program" ] && echo yes || echo no) $(hotkeys)"
+  check "$1: without a word about a lower screen" 0 "$(grep -c 'lower screen could not' /tmp/out)"
+  rm -r "$HOME/.local/state/inkdock"
+}
+echo LENOVO >"$dmi/sys_vendor"
+rm -r "$driver"
+without "another maker"
+rm "$dmi/board_vendor"
+stops "a board whose maker can't be read" "$again"
+echo ' ' >"$dmi/board_vendor"
+stops "a board whose maker has no name" "$again"
+echo LENOVO >"$dmi/board_vendor"
+echo 'ASUSTeK COMPUTER INC.' >"$dmi/sys_vendor"
+mkdir -p "$driver"
+without "an ASUS without a lower screen"
+# Options of the shell that come from outside must not hide the device.
+mkdir -p /sys/class/backlight/other_screenpad2
+for option in SHELLOPTS=noglob BASHOPTS=failglob; do
+  env "$option" bash /tmp/repo/install.sh >/tmp/out 2>&1
+  check "stops: $option" "1 1 no" "$? $(grep -cF "$again" /tmp/out) $([ -e "$program" ] && echo yes || echo no)"
+done
+rmdir /sys/class/backlight/other_screenpad2
+env BASHOPTS=failglob bash /tmp/repo/install.sh >/tmp/out 2>&1
+check "installs with failglob" "0 1" "$? $(grep -c 'Linux shows no ASUS lower screen' /tmp/out)"
+bash /tmp/repo/uninstall.sh >/tmp/out 2>&1
+rm -r "$HOME/.local/state/inkdock"
+# It needed the option once, for example with an older InkDock.
+were=$(hotkeys)
+rm -r "$driver"
+bash /tmp/repo/install.sh $allowed >/tmp/out
+check "with the option the keys are taken" "yes changed" "$([ -e "$choice" ] && echo yes) $([ "$were" = "$(hotkeys)" ] || echo changed)"
+mkdir -p "$driver"
+bash /tmp/repo/install.sh >/tmp/out
+check "and given back when it is no longer needed" "0 no $were" "$? $([ -e "$choice" ] && echo yes || echo no) $(hotkeys)"
+bash /tmp/repo/uninstall.sh >/tmp/out 2>&1
+rm -r "$HOME/.local/state/inkdock"
+rm -r "$driver" "$dmi/sys_vendor" /sys/class/backlight
 
 # A folder name must not become a command in the lines that are pasted.
 echo UX8402VV >"$board"
@@ -230,7 +328,7 @@ rm "$board"
 # With the option it installs, and never offers to switch the screen.
 bash /tmp/repo/install.sh $allowed >/tmp/out
 check "another laptop with the option" "yes 1" \
-  "$([ -x "$program" ] && echo yes) $(grep -c 'will not switch the lower screen on this computer' /tmp/out)"
+  "$([ -x "$program" ] && echo yes) $(grep -c 'will not switch the lower screen or change its brightness on this computer' /tmp/out)"
 check "status says so" 1 "$("$program" status 2>/dev/null | grep -c '^UntestedHardware: allowed$')"
 bash /tmp/repo/install.sh >/tmp/out
 check "an update does not need the option again" 0 $?
@@ -383,8 +481,12 @@ sign=$HOME/.local/bin/inkdock-sign
 starter=$HOME/.local/share/dbus-1/services/org.inkdock.Sign.service
 check "installs the signing app" yes "$([ -x "$sign" ] && echo yes)"
 check "the toolbar can start it" "Exec=$sign --gapplication-service" "$(grep Exec "$starter")"
-gsettings --schemadir "$folder/schemas" set org.gnome.shell.extensions.inkdock side right
-check "the side can be set" 1 "$(grep -c '^side=' "$HOME/.config/glib-2.0/settings/keyfile")"
+chosen="^\(side\|theme\|custom-button\|number-size\|pad-size\)="
+for choice in "side right" "theme custom" "custom-button #7a3e9d" "number-size large" "pad-size large"; do
+  read -r key value <<<"$choice"
+  gsettings --schemadir "$folder/schemas" set org.gnome.shell.extensions.inkdock "$key" "$value"
+done
+check "the side, a theme and the sizes can be set" 5 "$(grep -c "$chosen" "$HOME/.config/glib-2.0/settings/keyfile")"
 check "saves the old list" "['one@a', 'two@b']" "$(cat "$backup")"
 cp /tmp/repo/data/60-inkdock-camera.rules "$rule"
 bash /tmp/repo/install.sh >/tmp/out
@@ -453,7 +555,7 @@ check "keeps the default PDF app" mine.desktop "$(default)"
 check "keeps other apps" yes "$([ -e "$share/applications/mine.desktop" ] && echo yes)"
 check "keeps later changes" "['two@b', 'three@c']" "$(list)"
 check "removes the signing app" gone "$([ -e "$sign" ] || [ -e "$starter" ] && echo there || echo gone)"
-check "forgets the toolbar side" 0 "$(grep -c '^side=' "$HOME/.config/glib-2.0/settings/keyfile")"
+check "forgets the toolbar side, the theme and the sizes" 0 "$(grep -c "$chosen" "$HOME/.config/glib-2.0/settings/keyfile")"
 check "removes its folder" "gone" "$([ -e "$folder" ] && echo there || echo gone)"
 # Everything install.sh adds, also what is added to it later. Only the backups,
 # GNOME's own list of apps, and the rule this test put there itself may stay.
@@ -461,7 +563,7 @@ check "leaves no file behind" "" "$(files | comm -13 /tmp/before - |
   grep -vxF -e "$rule" -e "$share/applications/mimeinfo.cache" -e "$HOME/.config/glib-2.0/settings/keyfile" |
   grep -v "^$HOME/.local/state/inkdock/")"
 
-# What stays, and how the README says to remove it.
+# What stays, and how docs/uninstall.md says to remove it.
 kept=$HOME/.local/state/inkdock
 places=$HOME/.config/inkdock
 names() { for f in "$kept" "$places"; do grep -cxF "  $f" /tmp/out; done | xargs; }
@@ -469,12 +571,12 @@ bash /tmp/repo/uninstall.sh >/tmp/out 2>&1
 check "names the folder with the old settings, and not one that is gone" "1 0 1" \
   "$(names) $(grep -c 'monitor serial numbers' /tmp/out)"
 mkdir -p "$places"
-touch "$places/signing-box.ini" "$places/sketch-pad.ini"
+touch "$places/signing-box.ini" "$places/sketch-pad.ini" "$places/sketch-colors.ini"
 bash /tmp/repo/uninstall.sh >/tmp/out 2>&1
-check "names both folders" "1 1" "$(names)"
-check "the README has one command for both" 1 "$(grep -c '^rm -rf ' /tmp/repo/README.md)"
+check "names both folders, and the colors" "1 1 1" "$(names) $(grep -c 'your own colors for the sketch pad and Markup' /tmp/out)"
+check "the page has one command for both" 1 "$(grep -c '^rm -rf ' /tmp/repo/docs/uninstall.md)"
 files >/tmp/before-rest
-bash -c "$(grep '^rm -rf ' /tmp/repo/README.md)"
+bash -c "$(grep '^rm -rf ' /tmp/repo/docs/uninstall.md)"
 check "it removes both folders, and nothing else" "gone 0" \
   "$([ -e "$kept" ] || [ -e "$places" ] && echo there || echo gone) $(files | comm -3 /tmp/before-rest - | grep -vc "^$kept/\|^$places/")"
 bash /tmp/repo/uninstall.sh >/tmp/out 2>&1
@@ -509,16 +611,16 @@ check "uninstall without HOME says so" "1 1" "$? $(grep -c '^HOME is not set' /t
 check "so does install" "1 1" "$? $(grep -c '^HOME is not set' /tmp/out)"
 bash /tmp/repo/uninstall.sh >/tmp/out 2>&1
 check "without the program it says what was not put back" "0 1" "$? $(grep -c 'program is already gone' /tmp/out)"
-# The README tells people to compare the commands. So none may differ from it.
+# docs/install.md tells people to compare the commands. So none may differ from it.
 touch "$rule"
 mkdir -p /usr/local/libexec/inkdock
 touch /usr/local/libexec/inkdock/helper
 bash /tmp/repo/uninstall.sh 2>&1 | grep '^  sudo' >>/tmp/commands
 sed -i 's/^  //; s#/tmp/repo#/path/to/inkdock#g' /tmp/commands
 sort -u -o /tmp/commands /tmp/commands
-# A dnf or tee command in the README is not from the scripts.
-grep -E '^ *sudo (install|rm|rmdir|udevadm|cp|mv) ' /tmp/repo/README.md | sort -u >/tmp/explained
+# A dnf command there is not from the scripts.
+grep -hE '^ *sudo (install|rm|rmdir|udevadm|cp|mv) ' /tmp/repo/docs/install.md /tmp/repo/docs/uninstall.md | sort -u >/tmp/explained
 check "there are root commands to compare" 7 "$(wc -l </tmp/commands)"
-check "the README has every root command, letter for letter, and no other" "" "$(diff /tmp/commands /tmp/explained)"
+check "the two pages have every root command, letter for letter, and no other" "" "$(diff /tmp/commands /tmp/explained)"
 check "never runs sudo" no "$([ -e /tmp/sudo.log ] && echo yes || echo no)"
 exit "$failures"

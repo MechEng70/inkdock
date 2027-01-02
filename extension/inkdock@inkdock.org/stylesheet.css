@@ -2,90 +2,41 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-.inkdock-toolbar {
-  background-color: #1c1c1f;
-  color: #ffffff;
-  padding: 8px;
-  spacing: 8px;
+/* Written by scripts/stylesheet.py from extension/themes.css. Do not change it
+ * here. */
+
+.inkdock-toolbar.is-short .inkdock-button {
+  font-size: 0.92em;
 }
 
-.inkdock-toolbar.at-left {
-  padding-left: 16px;
+.inkdock-toolbar.is-short .inkdock-button StIcon {
+  icon-size: 24px;
+  margin-bottom: 2px;
 }
 
-.inkdock-toolbar.at-right {
-  padding-right: 16px;
+.inkdock-toolbar.is-low .inkdock-button {
+  font-size: 0.72em;
 }
 
-.inkdock-row {
-  spacing: 8px;
+.inkdock-toolbar.is-low .inkdock-button StIcon {
+  icon-size: 18px;
+  margin-bottom: 1px;
 }
 
 .inkdock-tab {
-  background-color: rgba(28, 28, 31, 0.85);
-  border: 1px solid #56565d;
-  color: #ffffff;
+  border: 1px solid;
   width: 56px;
-  height: 56px;
-}
-
-.inkdock-tab.at-left {
-  border-radius: 0 14px 14px 0;
-}
-
-.inkdock-tab.at-right {
-  border-radius: 14px 0 0 14px;
 }
 
 .inkdock-tab StIcon {
   icon-size: 24px;
 }
 
-.inkdock-button {
-  background-color: #38383d;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  color: #ffffff;
-  height: 92px;
-  padding: 0 4px;
+.inkdock-button,
+.inkdock-pad-small,
+.inkdock-key {
+  border: 2px solid;
   font-weight: bold;
-}
-
-.inkdock-button:hover {
-  background-color: #45454b;
-}
-
-.inkdock-button:focus {
-  border-color: #ffffff;
-}
-
-.inkdock-button:active {
-  background-color: #56565d;
-}
-
-.inkdock-button:insensitive {
-  background-color: #29292c;
-  color: #a0a0a6;
-}
-
-.inkdock-button.is-busy {
-  color: #a0a0a6;
-}
-
-.inkdock-button.is-on {
-  background-color: #1f6b3a;
-}
-
-.inkdock-button.is-open {
-  background-color: #1a4fa3;
-}
-
-.inkdock-button.is-off {
-  background-color: #a32020;
-}
-
-.inkdock-button.is-warning {
-  background-color: #8a5a00;
 }
 
 .inkdock-button StIcon {
@@ -103,22 +54,23 @@
 }
 
 .inkdock-brightness {
-  background-color: #29292c;
-  border-radius: 12px;
-  padding: 10px 12px 4px;
+  border: 2px solid;
+  spacing: 4px;
+}
+
+.inkdock-brightness StIcon {
+  icon-size: 20px;
+  margin-left: 8px;
 }
 
 .inkdock-brightness .slider {
-  height: 52px;
   -barlevel-height: 8px;
-  -barlevel-background-color: #56565d;
-  -barlevel-active-background-color: #ffffff;
   -slider-handle-radius: 14px;
-  color: #ffffff;
+  margin-right: 6px;
 }
 
 .inkdock-note {
-  color: #ffd479;
+  padding: 0 8px;
 }
 
 .inkdock-status {
@@ -130,10 +82,7 @@
 }
 
 .inkdock-pad {
-  background-color: #1c1c1f;
-  border: 1px solid #56565d;
-  border-radius: 14px;
-  color: #ffffff;
+  border: 1px solid;
   padding: 8px;
   spacing: 8px;
 }
@@ -142,25 +91,14 @@
   spacing: 6px;
 }
 
-.inkdock-pad-handle,
-.inkdock-pad-small,
-.inkdock-key {
-  background-color: #38383d;
-  border-radius: 10px;
-  color: #ffffff;
-  font-weight: bold;
-}
-
 .inkdock-pad-handle {
-  height: 40px;
-  padding-top: 16px;
+  border: 2px solid;
+  font-weight: bold;
   text-align: center;
 }
 
 .inkdock-pad-small {
   min-width: 56px;
-  height: 56px;
-  padding: 0 10px;
 }
 
 .inkdock-pad-small StIcon {
@@ -169,20 +107,3459 @@
 
 .inkdock-key {
   font-size: 20pt;
-  min-height: 80px;
-  min-width: 84px;
+  min-width: 80px;
 }
 
 .inkdock-key StIcon {
   icon-size: 32px;
 }
 
-.inkdock-pad-small:hover,
-.inkdock-key:hover {
+.inkdock-markup-body,
+.inkdock-markup-row {
+  spacing: 6px;
+}
+
+.inkdock-markup-button {
+  min-width: 80px;
+}
+
+.inkdock-markup-button StIcon {
+  icon-size: 28px;
+  margin-bottom: 4px;
+}
+
+.inkdock-markup-hint,
+.inkdock-markup-news {
+  font-size: 14px;
+  text-align: center;
+}
+
+.inkdock-pad.is-offer {
+  border-width: 0;
+  padding: 0;
+}
+
+.inkdock-markup-left {
+  margin-top: 3px;
+  width: 64px;
+}
+
+.inkdock-look-dark .inkdock-toolbar {
+  background-color: #1c1c1f;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-tab {
+  background-color: rgba(28, 28, 31, 0.85);
+  border-color: #56565d;
+  color: #ffffff;
+  text-shadow: none;
+  height: 56px;
+}
+
+.inkdock-look-dark .inkdock-tab.at-left {
+  border-radius: 0 14px 14px 0;
+}
+
+.inkdock-look-dark .inkdock-tab.at-right {
+  border-radius: 14px 0 0 14px;
+}
+
+.inkdock-look-dark .inkdock-tab StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button,
+.inkdock-look-dark .inkdock-pad-small,
+.inkdock-look-dark .inkdock-key {
+  background-color: #38383d;
+  border-color: transparent;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  text-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button {
+  border-radius: 12px;
+  height: 92px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.inkdock-look-dark .inkdock-button:hover,
+.inkdock-look-dark .inkdock-pad-small:hover,
+.inkdock-look-dark .inkdock-key:hover {
   background-color: #45454b;
 }
 
-.inkdock-pad-small:active,
-.inkdock-key:active {
+.inkdock-look-dark .inkdock-button.is-on {
+  border-color: transparent;
+  text-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button.is-open {
+  border-color: transparent;
+  text-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button.is-off {
+  border-color: transparent;
+  text-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button.is-warning {
+  border-color: transparent;
+  text-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button:focus {
+  border-color: #ffffff;
+  box-shadow: none;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
+.inkdock-look-dark .inkdock-button:active,
+.inkdock-look-dark .inkdock-pad-small:active,
+.inkdock-look-dark .inkdock-key:active {
+  border-color: transparent;
+  box-shadow: none;
+  padding-top: 0;
+  text-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button:active {
+  background-color: #56565d;
+  color: #ffffff;
+  height: 92px;
+}
+
+.inkdock-look-dark .inkdock-button:insensitive {
+  background-color: #29292c;
+  border-color: transparent;
+  box-shadow: none;
+  color: #a0a0a6;
+  text-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button.is-busy {
+  color: #ccccd0;
+}
+
+.inkdock-look-dark .inkdock-button.is-on {
   background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-button.is-open {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-button.is-off {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-button.is-warning {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-button.is-on.is-busy,
+.inkdock-look-dark .inkdock-button.is-off.is-busy,
+.inkdock-look-dark .inkdock-button.is-warning.is-busy {
+  color: #e6e6ea;
+}
+
+.inkdock-look-dark .inkdock-button.is-busy:active {
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-button.is-on:active {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-button.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-button.is-off:active {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-button.is-warning:active {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-button StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button:insensitive StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button.is-on StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button.is-off StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button.is-warning StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-button:active StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-brightness {
+  background-color: #29292c;
+  border-color: transparent;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-dark .inkdock-brightness.is-idle {
+  -idle-opacity: 100;
+  background-color: #29292c;
+  border-color: transparent;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-brightness StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-brightness .slider {
+  -barlevel-background-color: #56565d;
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-brightness.is-idle .slider {
+  -barlevel-background-color: #56565d;
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-note {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffd479;
+}
+
+.inkdock-pad.inkdock-look-dark {
+  background-color: #1c1c1f;
+  border-color: #56565d;
+  border-radius: 14px;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-pad-handle {
+  background-color: #38383d;
+  border-color: transparent;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 10px;
+  box-shadow: none;
+  color: #ffffff;
+  height: 36px;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 16px;
+}
+
+.inkdock-look-dark .inkdock-pad-small,
+.inkdock-look-dark .inkdock-key {
+  border-radius: 10px;
+}
+
+.inkdock-look-dark .inkdock-pad-small {
+  height: 52px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.inkdock-look-dark .inkdock-pad-small StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-key {
+  min-height: 76px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-dark .inkdock-key StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-pad-small:active,
+.inkdock-look-dark .inkdock-key:active {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-pad-small:active StIcon,
+.inkdock-look-dark .inkdock-key:active StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-pad-small:active {
+  height: 52px;
+}
+
+.inkdock-look-dark .inkdock-key:active {
+  min-height: 76px;
+}
+
+.inkdock-look-dark .inkdock-markup-button {
+  height: 76px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-dark .inkdock-markup-button:active {
+  height: 76px;
+}
+
+.inkdock-look-dark .inkdock-markup-hint,
+.inkdock-look-dark .inkdock-markup-news {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-markup-hint {
+  height: 20px;
+}
+
+.inkdock-look-dark .inkdock-markup-handle {
+  height: 48px;
+  padding-top: 28px;
+}
+
+.inkdock-look-dark .inkdock-pad-small.is-open {
+  background-color: #1a4fa3;
+  border-color: transparent;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-pad-small.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-dark .inkdock-pad-small.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-markup-button.is-idle {
+  background-color: #29292c;
+  border-color: transparent;
+  box-shadow: none;
+  color: #a0a0a6;
+}
+
+.inkdock-look-dark .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-pad-small.is-open .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-dark .inkdock-pad-small:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-dark .is-open:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-pad.is-offer.inkdock-look-dark {
+  border-radius: 10px;
+}
+
+.inkdock-look-dark .inkdock-markup-left {
+  height: 3px;
+}
+
+.inkdock-look-glass-dark .inkdock-toolbar {
+  background-color: rgba(28, 28, 31, 0.6);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-tab {
+  background-color: rgba(28, 28, 31, 0.85);
+  border-color: #56565d;
+  color: #ffffff;
+  text-shadow: none;
+  height: 56px;
+}
+
+.inkdock-look-glass-dark .inkdock-tab.at-left {
+  border-radius: 0 14px 14px 0;
+}
+
+.inkdock-look-glass-dark .inkdock-tab.at-right {
+  border-radius: 14px 0 0 14px;
+}
+
+.inkdock-look-glass-dark .inkdock-tab StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button,
+.inkdock-look-glass-dark .inkdock-pad-small,
+.inkdock-look-glass-dark .inkdock-key {
+  background-color: #38383d;
+  border-color: #606064;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button {
+  border-radius: 12px;
+  height: 92px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.inkdock-look-glass-dark .inkdock-button:hover,
+.inkdock-look-glass-dark .inkdock-pad-small:hover,
+.inkdock-look-glass-dark .inkdock-key:hover {
+  background-color: #45454b;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-on {
+  border-color: #558f69;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-open {
+  border-color: #5179b9;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-off {
+  border-color: #bd5e5e;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-warning {
+  border-color: #ab8847;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button:focus {
+  border-color: #ffffff;
+  box-shadow: none;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
+.inkdock-look-glass-dark .inkdock-button:active,
+.inkdock-look-glass-dark .inkdock-pad-small:active,
+.inkdock-look-glass-dark .inkdock-key:active {
+  border-color: #9a9a9e;
+  box-shadow: none;
+  padding-top: 0;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button:active {
+  background-color: #56565d;
+  color: #ffffff;
+  height: 92px;
+}
+
+.inkdock-look-glass-dark .inkdock-button:insensitive {
+  background-color: #29292c;
+  border-color: #545456;
+  box-shadow: none;
+  color: #a0a0a6;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-busy {
+  color: #ccccd0;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-on {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-open {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-off {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-warning {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-on.is-busy,
+.inkdock-look-glass-dark .inkdock-button.is-off.is-busy,
+.inkdock-look-glass-dark .inkdock-button.is-warning.is-busy {
+  color: #e6e6ea;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-busy:active {
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-on:active {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-off:active {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-warning:active {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-button StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button:insensitive StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-on StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-off StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button.is-warning StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-button:active StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-brightness {
+  background-color: #29292c;
+  border-color: #606064;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-glass-dark .inkdock-brightness.is-idle {
+  -idle-opacity: 100;
+  background-color: #29292c;
+  border-color: #606064;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-brightness StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-brightness .slider {
+  -barlevel-background-color: #56565d;
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-brightness.is-idle .slider {
+  -barlevel-background-color: #56565d;
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-note {
+  background-color: #29292c;
+  border-radius: 10px;
+  color: #ffd479;
+}
+
+.inkdock-pad.inkdock-look-glass-dark {
+  background-color: rgba(28, 28, 31, 0.6);
+  border-color: #56565d;
+  border-radius: 14px;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-handle {
+  background-color: #38383d;
+  border-color: #606064;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 10px;
+  box-shadow: none;
+  color: #ffffff;
+  height: 36px;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 16px;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small,
+.inkdock-look-glass-dark .inkdock-key {
+  border-radius: 10px;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small {
+  height: 52px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-key {
+  min-height: 76px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-glass-dark .inkdock-key StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small:active,
+.inkdock-look-glass-dark .inkdock-key:active {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small:active StIcon,
+.inkdock-look-glass-dark .inkdock-key:active StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small:active {
+  height: 52px;
+}
+
+.inkdock-look-glass-dark .inkdock-key:active {
+  min-height: 76px;
+}
+
+.inkdock-look-glass-dark .inkdock-markup-button {
+  height: 76px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-glass-dark .inkdock-markup-button:active {
+  height: 76px;
+}
+
+.inkdock-look-glass-dark .inkdock-markup-hint,
+.inkdock-look-glass-dark .inkdock-markup-news {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-markup-hint {
+  height: 20px;
+}
+
+.inkdock-look-glass-dark .inkdock-markup-handle {
+  height: 48px;
+  padding-top: 28px;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small.is-open {
+  background-color: #1a4fa3;
+  border-color: #5179b9;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-markup-button.is-idle {
+  background-color: #29292c;
+  border-color: #545456;
+  box-shadow: none;
+  color: #a0a0a6;
+}
+
+.inkdock-look-glass-dark .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small.is-open .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-glass-dark .inkdock-pad-small:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-glass-dark .is-open:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-pad.is-offer.inkdock-look-glass-dark {
+  border-radius: 10px;
+}
+
+.inkdock-look-glass-dark .inkdock-markup-left {
+  height: 3px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-toolbar {
+  background-color: rgba(28, 28, 31, 0.8);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-tab {
+  background-color: rgba(28, 28, 31, 0.85);
+  border-color: #56565d;
+  color: #ffffff;
+  text-shadow: none;
+  height: 56px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-tab.at-left {
+  border-radius: 0 14px 14px 0;
+}
+
+.inkdock-look-glass-dark-over .inkdock-tab.at-right {
+  border-radius: 14px 0 0 14px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-tab StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button,
+.inkdock-look-glass-dark-over .inkdock-pad-small,
+.inkdock-look-glass-dark-over .inkdock-key {
+  background-color: #38383d;
+  border-color: #606064;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button {
+  border-radius: 12px;
+  height: 92px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button:hover,
+.inkdock-look-glass-dark-over .inkdock-pad-small:hover,
+.inkdock-look-glass-dark-over .inkdock-key:hover {
+  background-color: #45454b;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-on {
+  border-color: #558f69;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-open {
+  border-color: #5179b9;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-off {
+  border-color: #bd5e5e;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-warning {
+  border-color: #ab8847;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button:focus {
+  border-color: #ffffff;
+  box-shadow: none;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button:active,
+.inkdock-look-glass-dark-over .inkdock-pad-small:active,
+.inkdock-look-glass-dark-over .inkdock-key:active {
+  border-color: #9a9a9e;
+  box-shadow: none;
+  padding-top: 0;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button:active {
+  background-color: #56565d;
+  color: #ffffff;
+  height: 92px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button:insensitive {
+  background-color: #29292c;
+  border-color: #545456;
+  box-shadow: none;
+  color: #a0a0a6;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-busy {
+  color: #ccccd0;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-on {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-open {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-off {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-warning {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-on.is-busy,
+.inkdock-look-glass-dark-over .inkdock-button.is-off.is-busy,
+.inkdock-look-glass-dark-over .inkdock-button.is-warning.is-busy {
+  color: #e6e6ea;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-busy:active {
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-on:active {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-off:active {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-warning:active {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button:insensitive StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-on StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-off StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button.is-warning StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-button:active StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-brightness {
+  background-color: #29292c;
+  border-color: #606064;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-glass-dark-over .inkdock-brightness.is-idle {
+  -idle-opacity: 100;
+  background-color: #29292c;
+  border-color: #606064;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-brightness StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-brightness .slider {
+  -barlevel-background-color: #56565d;
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-brightness.is-idle .slider {
+  -barlevel-background-color: #56565d;
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-note {
+  background-color: #29292c;
+  border-radius: 10px;
+  color: #ffd479;
+}
+
+.inkdock-pad.inkdock-look-glass-dark-over {
+  background-color: rgba(28, 28, 31, 0.8);
+  border-color: #56565d;
+  border-radius: 14px;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-handle {
+  background-color: #38383d;
+  border-color: #606064;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 10px;
+  box-shadow: none;
+  color: #ffffff;
+  height: 36px;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 16px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small,
+.inkdock-look-glass-dark-over .inkdock-key {
+  border-radius: 10px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small {
+  height: 52px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-key {
+  min-height: 76px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-glass-dark-over .inkdock-key StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small:active,
+.inkdock-look-glass-dark-over .inkdock-key:active {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small:active StIcon,
+.inkdock-look-glass-dark-over .inkdock-key:active StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small:active {
+  height: 52px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-key:active {
+  min-height: 76px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-markup-button {
+  height: 76px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-glass-dark-over .inkdock-markup-button:active {
+  height: 76px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-markup-hint,
+.inkdock-look-glass-dark-over .inkdock-markup-news {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-markup-hint {
+  height: 20px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-markup-handle {
+  height: 48px;
+  padding-top: 28px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small.is-open {
+  background-color: #1a4fa3;
+  border-color: #5179b9;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-markup-button.is-idle {
+  background-color: #29292c;
+  border-color: #545456;
+  box-shadow: none;
+  color: #a0a0a6;
+}
+
+.inkdock-look-glass-dark-over .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small.is-open .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .inkdock-pad-small:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-glass-dark-over .is-open:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-pad.is-offer.inkdock-look-glass-dark-over {
+  border-radius: 10px;
+}
+
+.inkdock-look-glass-dark-over .inkdock-markup-left {
+  height: 3px;
+}
+
+.inkdock-look-light .inkdock-toolbar {
+  background-color: #f2f2f5;
+  color: #1c1c1f;
+  text-shadow: none;
+}
+
+.inkdock-look-light .inkdock-tab {
+  background-color: rgba(242, 242, 245, 0.9);
+  border-color: #8a8a94;
+  color: #1c1c1f;
+  text-shadow: none;
+  height: 56px;
+}
+
+.inkdock-look-light .inkdock-tab.at-left {
+  border-radius: 0 14px 14px 0;
+}
+
+.inkdock-look-light .inkdock-tab.at-right {
+  border-radius: 14px 0 0 14px;
+}
+
+.inkdock-look-light .inkdock-tab StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button,
+.inkdock-look-light .inkdock-pad-small,
+.inkdock-look-light .inkdock-key {
+  background-color: #d8d8df;
+  border-color: transparent;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  box-shadow: none;
+  color: #1c1c1f;
+  padding-bottom: 0;
+  text-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button {
+  border-radius: 12px;
+  height: 92px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.inkdock-look-light .inkdock-button:hover,
+.inkdock-look-light .inkdock-pad-small:hover,
+.inkdock-look-light .inkdock-key:hover {
+  background-color: #cbcbd3;
+}
+
+.inkdock-look-light .inkdock-button.is-on {
+  border-color: transparent;
+  text-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button.is-open {
+  border-color: transparent;
+  text-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button.is-off {
+  border-color: transparent;
+  text-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button.is-warning {
+  border-color: transparent;
+  text-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button:focus {
+  border-color: #1c1c1f;
+  box-shadow: none;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
+.inkdock-look-light .inkdock-button:active,
+.inkdock-look-light .inkdock-pad-small:active,
+.inkdock-look-light .inkdock-key:active {
+  border-color: transparent;
+  box-shadow: none;
+  padding-top: 0;
+  text-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button:active {
+  background-color: #b8b8c2;
+  color: #1c1c1f;
+  height: 92px;
+}
+
+.inkdock-look-light .inkdock-button:insensitive {
+  background-color: #e8e8ec;
+  border-color: transparent;
+  box-shadow: none;
+  color: #5f5f68;
+  text-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button.is-busy {
+  color: #44444b;
+}
+
+.inkdock-look-light .inkdock-button.is-on {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-button.is-open {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-button.is-off {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-button.is-warning {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-button.is-on.is-busy,
+.inkdock-look-light .inkdock-button.is-off.is-busy,
+.inkdock-look-light .inkdock-button.is-warning.is-busy {
+  color: #e6e6ea;
+}
+
+.inkdock-look-light .inkdock-button.is-busy:active {
+  color: #1c1c1f;
+}
+
+.inkdock-look-light .inkdock-button.is-on:active {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-button.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-button.is-off:active {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-button.is-warning:active {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-button StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button:insensitive StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button.is-on StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button.is-off StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button.is-warning StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-button:active StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-brightness {
+  background-color: #e4e4e9;
+  border-color: transparent;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #1c1c1f;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-light .inkdock-brightness.is-idle {
+  -idle-opacity: 100;
+  background-color: #e4e4e9;
+  border-color: transparent;
+  box-shadow: none;
+  color: #1c1c1f;
+}
+
+.inkdock-look-light .inkdock-brightness StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-brightness .slider {
+  -barlevel-background-color: #a4a4ae;
+  -barlevel-active-background-color: #1c1c1f;
+  color: #1c1c1f;
+}
+
+.inkdock-look-light .inkdock-brightness.is-idle .slider {
+  -barlevel-background-color: #a4a4ae;
+  -barlevel-active-background-color: #1c1c1f;
+  color: #1c1c1f;
+}
+
+.inkdock-look-light .inkdock-note {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #7a4a00;
+}
+
+.inkdock-pad.inkdock-look-light {
+  background-color: #f2f2f5;
+  border-color: #8a8a94;
+  border-radius: 14px;
+  color: #1c1c1f;
+  text-shadow: none;
+}
+
+.inkdock-look-light .inkdock-pad-handle {
+  background-color: #d8d8df;
+  border-color: transparent;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 10px;
+  box-shadow: none;
+  color: #1c1c1f;
+  height: 36px;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 16px;
+}
+
+.inkdock-look-light .inkdock-pad-small,
+.inkdock-look-light .inkdock-key {
+  border-radius: 10px;
+}
+
+.inkdock-look-light .inkdock-pad-small {
+  height: 52px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.inkdock-look-light .inkdock-pad-small StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-key {
+  min-height: 76px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-light .inkdock-key StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-pad-small:active,
+.inkdock-look-light .inkdock-key:active {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-pad-small:active StIcon,
+.inkdock-look-light .inkdock-key:active StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-pad-small:active {
+  height: 52px;
+}
+
+.inkdock-look-light .inkdock-key:active {
+  min-height: 76px;
+}
+
+.inkdock-look-light .inkdock-markup-button {
+  height: 76px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-light .inkdock-markup-button:active {
+  height: 76px;
+}
+
+.inkdock-look-light .inkdock-markup-hint,
+.inkdock-look-light .inkdock-markup-news {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #1c1c1f;
+}
+
+.inkdock-look-light .inkdock-markup-hint {
+  height: 20px;
+}
+
+.inkdock-look-light .inkdock-markup-handle {
+  height: 48px;
+  padding-top: 28px;
+}
+
+.inkdock-look-light .inkdock-pad-small.is-open {
+  background-color: #1a4fa3;
+  border-color: transparent;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-light .inkdock-pad-small.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-light .inkdock-pad-small.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-markup-button.is-idle {
+  background-color: #e8e8ec;
+  border-color: transparent;
+  box-shadow: none;
+  color: #5f5f68;
+}
+
+.inkdock-look-light .inkdock-markup-bar {
+  background-color: #1c1c1f;
+}
+
+.inkdock-look-light .inkdock-pad-small.is-open .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-light .inkdock-pad-small:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-light .is-open:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-pad.is-offer.inkdock-look-light {
+  border-radius: 10px;
+}
+
+.inkdock-look-light .inkdock-markup-left {
+  height: 3px;
+}
+
+.inkdock-look-raised-dark .inkdock-toolbar {
+  background-color: #232327;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-tab {
+  background-color: rgba(35, 35, 39, 0.85);
+  border-color: #56565d;
+  color: #ffffff;
+  text-shadow: none;
+  height: 56px;
+}
+
+.inkdock-look-raised-dark .inkdock-tab.at-left {
+  border-radius: 0 14px 14px 0;
+}
+
+.inkdock-look-raised-dark .inkdock-tab.at-right {
+  border-radius: 14px 0 0 14px;
+}
+
+.inkdock-look-raised-dark .inkdock-tab StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button,
+.inkdock-look-raised-dark .inkdock-pad-small,
+.inkdock-look-raised-dark .inkdock-key {
+  background-color: #414147;
+  border-color: rgba(255, 255, 255, 0.26);
+  border-left-width: 0;
+  border-right-width: 0;
+  border-bottom-width: 0;
+  box-shadow: 0 3px 2px rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  padding-bottom: 2px;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button {
+  border-radius: 12px;
+  height: 92px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.inkdock-look-raised-dark .inkdock-button:hover,
+.inkdock-look-raised-dark .inkdock-pad-small:hover,
+.inkdock-look-raised-dark .inkdock-key:hover {
+  background-color: #4a4a51;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-on {
+  border-color: rgba(255, 255, 255, 0.26);
+  text-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-open {
+  border-color: rgba(255, 255, 255, 0.26);
+  text-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-off {
+  border-color: rgba(255, 255, 255, 0.26);
+  text-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-warning {
+  border-color: rgba(255, 255, 255, 0.26);
+  text-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button:focus {
+  border-color: #ffffff;
+  box-shadow: 0 3px 2px rgba(0, 0, 0, 0.6);
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
+.inkdock-look-raised-dark .inkdock-button:active,
+.inkdock-look-raised-dark .inkdock-pad-small:active,
+.inkdock-look-raised-dark .inkdock-key:active {
+  border-color: rgba(0, 0, 0, 0.5);
+  box-shadow: none;
+  padding-top: 4px;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button:active {
+  background-color: #303035;
+  color: #ffffff;
+  height: 88px;
+}
+
+.inkdock-look-raised-dark .inkdock-button:insensitive {
+  background-color: #2c2c30;
+  border-color: transparent;
+  box-shadow: none;
+  color: #a4a4aa;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-busy {
+  color: #bebec4;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-on {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-open {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-off {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-warning {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-on.is-busy,
+.inkdock-look-raised-dark .inkdock-button.is-off.is-busy,
+.inkdock-look-raised-dark .inkdock-button.is-warning.is-busy {
+  color: #e6e6ea;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-busy:active {
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-on:active {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-off:active {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-warning:active {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-button StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button:insensitive StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-on StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-off StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button.is-warning StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-button:active StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-brightness {
+  background-color: #1b1b1e;
+  border-color: transparent;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-raised-dark .inkdock-brightness.is-idle {
+  -idle-opacity: 100;
+  background-color: #1b1b1e;
+  border-color: transparent;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-brightness StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-brightness .slider {
+  -barlevel-background-color: #56565d;
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-brightness.is-idle .slider {
+  -barlevel-background-color: #56565d;
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-note {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffd479;
+}
+
+.inkdock-pad.inkdock-look-raised-dark {
+  background-color: #232327;
+  border-color: #56565d;
+  border-radius: 14px;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-handle {
+  background-color: #303035;
+  border-color: transparent;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 10px;
+  box-shadow: none;
+  color: #ffffff;
+  height: 36px;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 16px;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small,
+.inkdock-look-raised-dark .inkdock-key {
+  border-radius: 10px;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small {
+  height: 52px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-key {
+  min-height: 76px;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.inkdock-look-raised-dark .inkdock-key StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small:active,
+.inkdock-look-raised-dark .inkdock-key:active {
+  background-color: #303035;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small:active StIcon,
+.inkdock-look-raised-dark .inkdock-key:active StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small:active {
+  height: 48px;
+}
+
+.inkdock-look-raised-dark .inkdock-key:active {
+  min-height: 72px;
+}
+
+.inkdock-look-raised-dark .inkdock-markup-button {
+  height: 76px;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.inkdock-look-raised-dark .inkdock-markup-button:active {
+  height: 72px;
+}
+
+.inkdock-look-raised-dark .inkdock-markup-hint,
+.inkdock-look-raised-dark .inkdock-markup-news {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-markup-hint {
+  height: 20px;
+}
+
+.inkdock-look-raised-dark .inkdock-markup-handle {
+  height: 48px;
+  padding-top: 28px;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small.is-open {
+  background-color: #1a4fa3;
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-markup-button.is-idle {
+  background-color: #2c2c30;
+  border-color: transparent;
+  box-shadow: none;
+  color: #a4a4aa;
+}
+
+.inkdock-look-raised-dark .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small.is-open .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-raised-dark .inkdock-pad-small:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-raised-dark .is-open:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-pad.is-offer.inkdock-look-raised-dark {
+  border-radius: 10px;
+}
+
+.inkdock-look-raised-dark .inkdock-markup-left {
+  height: 3px;
+}
+
+.inkdock-look-raised-light .inkdock-toolbar {
+  background-color: #e2e2e7;
+  color: #1c1c1f;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-tab {
+  background-color: rgba(226, 226, 231, 0.9);
+  border-color: #8a8a94;
+  color: #1c1c1f;
+  text-shadow: none;
+  height: 56px;
+}
+
+.inkdock-look-raised-light .inkdock-tab.at-left {
+  border-radius: 0 14px 14px 0;
+}
+
+.inkdock-look-raised-light .inkdock-tab.at-right {
+  border-radius: 14px 0 0 14px;
+}
+
+.inkdock-look-raised-light .inkdock-tab StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button,
+.inkdock-look-raised-light .inkdock-pad-small,
+.inkdock-look-raised-light .inkdock-key {
+  background-color: #f3f3f6;
+  border-color: rgba(255, 255, 255, 0.5);
+  border-left-width: 0;
+  border-right-width: 0;
+  border-bottom-width: 0;
+  box-shadow: 0 3px 2px rgba(0, 0, 0, 0.36);
+  color: #1c1c1f;
+  padding-bottom: 2px;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button {
+  border-radius: 12px;
+  height: 92px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.inkdock-look-raised-light .inkdock-button:hover,
+.inkdock-look-raised-light .inkdock-pad-small:hover,
+.inkdock-look-raised-light .inkdock-key:hover {
+  background-color: #fafafc;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-on {
+  border-color: rgba(255, 255, 255, 0.5);
+  text-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-open {
+  border-color: rgba(255, 255, 255, 0.5);
+  text-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-off {
+  border-color: rgba(255, 255, 255, 0.5);
+  text-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-warning {
+  border-color: rgba(255, 255, 255, 0.5);
+  text-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button:focus {
+  border-color: #1c1c1f;
+  box-shadow: 0 3px 2px rgba(0, 0, 0, 0.36);
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
+.inkdock-look-raised-light .inkdock-button:active,
+.inkdock-look-raised-light .inkdock-pad-small:active,
+.inkdock-look-raised-light .inkdock-key:active {
+  border-color: rgba(0, 0, 0, 0.3);
+  box-shadow: none;
+  padding-top: 4px;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button:active {
+  background-color: #cfcfd7;
+  color: #1c1c1f;
+  height: 88px;
+}
+
+.inkdock-look-raised-light .inkdock-button:insensitive {
+  background-color: #dadae0;
+  border-color: transparent;
+  box-shadow: none;
+  color: #56565f;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-busy {
+  color: #54545c;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-on {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-open {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-off {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-warning {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-on.is-busy,
+.inkdock-look-raised-light .inkdock-button.is-off.is-busy,
+.inkdock-look-raised-light .inkdock-button.is-warning.is-busy {
+  color: #e6e6ea;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-busy:active {
+  color: #1c1c1f;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-on:active {
+  background-color: #1f6b3a;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-off:active {
+  background-color: #a32020;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-warning:active {
+  background-color: #8a5a00;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-light .inkdock-button StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button:insensitive StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-on StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-off StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button.is-warning StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-button:active StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-brightness {
+  background-color: #d6d6dc;
+  border-color: transparent;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #1c1c1f;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-raised-light .inkdock-brightness.is-idle {
+  -idle-opacity: 100;
+  background-color: #d6d6dc;
+  border-color: transparent;
+  box-shadow: none;
+  color: #1c1c1f;
+}
+
+.inkdock-look-raised-light .inkdock-brightness StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-brightness .slider {
+  -barlevel-background-color: #9a9aa4;
+  -barlevel-active-background-color: #1c1c1f;
+  color: #1c1c1f;
+}
+
+.inkdock-look-raised-light .inkdock-brightness.is-idle .slider {
+  -barlevel-background-color: #9a9aa4;
+  -barlevel-active-background-color: #1c1c1f;
+  color: #1c1c1f;
+}
+
+.inkdock-look-raised-light .inkdock-note {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #6e4200;
+}
+
+.inkdock-pad.inkdock-look-raised-light {
+  background-color: #e2e2e7;
+  border-color: #8a8a94;
+  border-radius: 14px;
+  color: #1c1c1f;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-pad-handle {
+  background-color: #d6d6dc;
+  border-color: transparent;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 10px;
+  box-shadow: none;
+  color: #1c1c1f;
+  height: 36px;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 16px;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small,
+.inkdock-look-raised-light .inkdock-key {
+  border-radius: 10px;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small {
+  height: 52px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-key {
+  min-height: 76px;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.inkdock-look-raised-light .inkdock-key StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small:active,
+.inkdock-look-raised-light .inkdock-key:active {
+  background-color: #cfcfd7;
+  color: #1c1c1f;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small:active StIcon,
+.inkdock-look-raised-light .inkdock-key:active StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small:active {
+  height: 48px;
+}
+
+.inkdock-look-raised-light .inkdock-key:active {
+  min-height: 72px;
+}
+
+.inkdock-look-raised-light .inkdock-markup-button {
+  height: 76px;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.inkdock-look-raised-light .inkdock-markup-button:active {
+  height: 72px;
+}
+
+.inkdock-look-raised-light .inkdock-markup-hint,
+.inkdock-look-raised-light .inkdock-markup-news {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #1c1c1f;
+}
+
+.inkdock-look-raised-light .inkdock-markup-hint {
+  height: 20px;
+}
+
+.inkdock-look-raised-light .inkdock-markup-handle {
+  height: 48px;
+  padding-top: 28px;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small.is-open {
+  background-color: #1a4fa3;
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small.is-open:active {
+  background-color: #1a4fa3;
+  color: #ffffff;
+}
+
+.inkdock-look-raised-light .inkdock-markup-button.is-idle {
+  background-color: #dadae0;
+  border-color: transparent;
+  box-shadow: none;
+  color: #56565f;
+}
+
+.inkdock-look-raised-light .inkdock-markup-bar {
+  background-color: #1c1c1f;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small.is-open .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-raised-light .inkdock-pad-small:active .inkdock-markup-bar {
+  background-color: #1c1c1f;
+}
+
+.inkdock-look-raised-light .is-open:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-pad.is-offer.inkdock-look-raised-light {
+  border-radius: 10px;
+}
+
+.inkdock-look-raised-light .inkdock-markup-left {
+  height: 3px;
+}
+
+.inkdock-look-outline .inkdock-toolbar {
+  background-color: rgba(28, 28, 31, 0.6);
+  color: #ffffff;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-tab {
+  background-color: rgba(28, 28, 31, 0.6);
+  border-color: #99999a;
+  color: #ffffff;
+  text-shadow: 0 0 4px #000000;
+  height: 56px;
+}
+
+.inkdock-look-outline .inkdock-tab.at-left {
+  border-radius: 0 14px 14px 0;
+}
+
+.inkdock-look-outline .inkdock-tab.at-right {
+  border-radius: 14px 0 0 14px;
+}
+
+.inkdock-look-outline .inkdock-tab StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button,
+.inkdock-look-outline .inkdock-pad-small,
+.inkdock-look-outline .inkdock-key {
+  background-color: transparent;
+  border-color: #d2d2d2;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0px;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button {
+  border-radius: 12px;
+  height: 92px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.inkdock-look-outline .inkdock-button:hover,
+.inkdock-look-outline .inkdock-pad-small:hover,
+.inkdock-look-outline .inkdock-key:hover {
+  background-color: rgba(47, 47, 51, 0.15);
+}
+
+.inkdock-look-outline .inkdock-button.is-on {
+  border-color: #62e08f;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button.is-open {
+  border-color: #ffffff;
+  text-shadow: 0 0 4px #ffffff;
+}
+
+.inkdock-look-outline .inkdock-button.is-off {
+  border-color: #ff9a92;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button.is-warning {
+  border-color: #ffc45c;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button:focus {
+  border-color: #ffe14d;
+  box-shadow: none;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
+.inkdock-look-outline .inkdock-button:active,
+.inkdock-look-outline .inkdock-pad-small:active,
+.inkdock-look-outline .inkdock-key:active {
+  border-color: #000000;
+  box-shadow: none;
+  padding-top: 0px;
+  text-shadow: 0 0 4px #a6a6a6;
+}
+
+.inkdock-look-outline .inkdock-button:active {
+  background-color: #a6a6a6;
+  color: #000000;
+  height: 92px;
+}
+
+.inkdock-look-outline .inkdock-button:insensitive {
+  background-color: transparent;
+  border-color: #828284;
+  box-shadow: none;
+  color: #e6e6e6;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button.is-busy {
+  color: #e6e6e6;
+}
+
+.inkdock-look-outline .inkdock-button.is-on {
+  background-color: transparent;
+  color: #ffffff;
+}
+
+.inkdock-look-outline .inkdock-button.is-open {
+  background-color: #ffffff;
+  color: #38383d;
+}
+
+.inkdock-look-outline .inkdock-button.is-off {
+  background-color: transparent;
+  color: #ffffff;
+}
+
+.inkdock-look-outline .inkdock-button.is-warning {
+  background-color: transparent;
+  color: #ffffff;
+}
+
+.inkdock-look-outline .inkdock-button.is-on.is-busy,
+.inkdock-look-outline .inkdock-button.is-off.is-busy,
+.inkdock-look-outline .inkdock-button.is-warning.is-busy {
+  color: #e6e6e6;
+}
+
+.inkdock-look-outline .inkdock-button.is-busy:active {
+  color: #000000;
+}
+
+.inkdock-look-outline .inkdock-button.is-on:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline .inkdock-button.is-open:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline .inkdock-button.is-off:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline .inkdock-button.is-warning:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline .inkdock-button StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button:insensitive StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button.is-on StIcon {
+  color: #62e08f;
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button.is-open StIcon {
+  color: inherit;
+  icon-shadow: 0 0 4px #ffffff;
+}
+
+.inkdock-look-outline .inkdock-button.is-off StIcon {
+  color: #ff9a92;
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button.is-warning StIcon {
+  color: #ffc45c;
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-button:active StIcon {
+  color: #000000;
+  icon-shadow: 0 0 4px #a6a6a6;
+}
+
+.inkdock-look-outline .inkdock-brightness {
+  background-color: transparent;
+  border-color: #d2d2d2;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-outline .inkdock-brightness.is-idle {
+  -idle-opacity: 100;
+  background-color: transparent;
+  border-color: #d2d2d2;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.inkdock-look-outline .inkdock-brightness StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-brightness .slider {
+  -barlevel-background-color: rgba(255, 255, 255, 0.35);
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-outline .inkdock-brightness.is-idle .slider {
+  -barlevel-background-color: rgba(255, 255, 255, 0.35);
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-outline .inkdock-note {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffffff;
+}
+
+.inkdock-pad.inkdock-look-outline {
+  background-color: rgba(28, 28, 31, 0.6);
+  border-color: #99999a;
+  border-radius: 14px;
+  color: #ffffff;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-pad-handle {
+  background-color: transparent;
+  border-color: #d2d2d2;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 10px;
+  box-shadow: none;
+  color: #ffffff;
+  height: 36px;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 16px;
+}
+
+.inkdock-look-outline .inkdock-pad-small,
+.inkdock-look-outline .inkdock-key {
+  border-radius: 10px;
+}
+
+.inkdock-look-outline .inkdock-pad-small {
+  height: 52px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.inkdock-look-outline .inkdock-pad-small StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-key {
+  min-height: 76px;
+  padding-left: 0px;
+  padding-right: 0px;
+}
+
+.inkdock-look-outline .inkdock-key StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline .inkdock-pad-small:active,
+.inkdock-look-outline .inkdock-key:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline .inkdock-pad-small:active StIcon,
+.inkdock-look-outline .inkdock-key:active StIcon {
+  icon-shadow: 0 0 4px #a6a6a6;
+}
+
+.inkdock-look-outline .inkdock-pad-small:active {
+  height: 52px;
+}
+
+.inkdock-look-outline .inkdock-key:active {
+  min-height: 76px;
+}
+
+.inkdock-look-outline .inkdock-markup-button {
+  height: 76px;
+  padding-left: 0px;
+  padding-right: 0px;
+}
+
+.inkdock-look-outline .inkdock-markup-button:active {
+  height: 76px;
+}
+
+.inkdock-look-outline .inkdock-markup-hint,
+.inkdock-look-outline .inkdock-markup-news {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffffff;
+}
+
+.inkdock-look-outline .inkdock-markup-hint {
+  height: 20px;
+}
+
+.inkdock-look-outline .inkdock-markup-handle {
+  height: 48px;
+  padding-top: 28px;
+}
+
+.inkdock-look-outline .inkdock-pad-small.is-open {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #38383d;
+  text-shadow: 0 0 4px #ffffff;
+}
+
+.inkdock-look-outline .inkdock-pad-small.is-open StIcon {
+  color: inherit;
+  icon-shadow: 0 0 4px #ffffff;
+}
+
+.inkdock-look-outline .inkdock-pad-small.is-open:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline .inkdock-markup-button.is-idle {
+  background-color: transparent;
+  border-color: #828284;
+  box-shadow: none;
+  color: #e6e6e6;
+}
+
+.inkdock-look-outline .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-outline .inkdock-pad-small.is-open .inkdock-markup-bar {
+  background-color: #38383d;
+}
+
+.inkdock-look-outline .inkdock-pad-small:active .inkdock-markup-bar {
+  background-color: #000000;
+}
+
+.inkdock-look-outline .is-open:active .inkdock-markup-bar {
+  background-color: #000000;
+}
+
+.inkdock-pad.is-offer.inkdock-look-outline {
+  border-radius: 10px;
+}
+
+.inkdock-look-outline .inkdock-markup-left {
+  height: 3px;
+}
+
+.inkdock-look-outline-over .inkdock-toolbar {
+  background-color: rgba(28, 28, 31, 0.84);
+  color: #ffffff;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-tab {
+  background-color: rgba(28, 28, 31, 0.84);
+  border-color: #99999a;
+  color: #ffffff;
+  text-shadow: 0 0 4px #000000;
+  height: 56px;
+}
+
+.inkdock-look-outline-over .inkdock-tab.at-left {
+  border-radius: 0 14px 14px 0;
+}
+
+.inkdock-look-outline-over .inkdock-tab.at-right {
+  border-radius: 14px 0 0 14px;
+}
+
+.inkdock-look-outline-over .inkdock-tab StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button,
+.inkdock-look-outline-over .inkdock-pad-small,
+.inkdock-look-outline-over .inkdock-key {
+  background-color: transparent;
+  border-color: #d2d2d2;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0px;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button {
+  border-radius: 12px;
+  height: 92px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.inkdock-look-outline-over .inkdock-button:hover,
+.inkdock-look-outline-over .inkdock-pad-small:hover,
+.inkdock-look-outline-over .inkdock-key:hover {
+  background-color: rgba(56, 56, 61, 0.15);
+}
+
+.inkdock-look-outline-over .inkdock-button.is-on {
+  border-color: #62e08f;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-open {
+  border-color: #ffffff;
+  text-shadow: 0 0 4px #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-off {
+  border-color: #ff9a92;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-warning {
+  border-color: #ffc45c;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button:focus {
+  border-color: #ffe14d;
+  box-shadow: none;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
+.inkdock-look-outline-over .inkdock-button:active,
+.inkdock-look-outline-over .inkdock-pad-small:active,
+.inkdock-look-outline-over .inkdock-key:active {
+  border-color: #000000;
+  box-shadow: none;
+  padding-top: 0px;
+  text-shadow: 0 0 4px #a6a6a6;
+}
+
+.inkdock-look-outline-over .inkdock-button:active {
+  background-color: #a6a6a6;
+  color: #000000;
+  height: 92px;
+}
+
+.inkdock-look-outline-over .inkdock-button:insensitive {
+  background-color: transparent;
+  border-color: #828284;
+  box-shadow: none;
+  color: #e6e6e6;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-busy {
+  color: #e6e6e6;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-on {
+  background-color: transparent;
+  color: #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-open {
+  background-color: #ffffff;
+  color: #38383d;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-off {
+  background-color: transparent;
+  color: #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-warning {
+  background-color: transparent;
+  color: #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-on.is-busy,
+.inkdock-look-outline-over .inkdock-button.is-off.is-busy,
+.inkdock-look-outline-over .inkdock-button.is-warning.is-busy {
+  color: #e6e6e6;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-busy:active {
+  color: #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-on:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-open:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-off:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-warning:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button:insensitive StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-on StIcon {
+  color: #62e08f;
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-open StIcon {
+  color: inherit;
+  icon-shadow: 0 0 4px #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-off StIcon {
+  color: #ff9a92;
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button.is-warning StIcon {
+  color: #ffc45c;
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-button:active StIcon {
+  color: #000000;
+  icon-shadow: 0 0 4px #a6a6a6;
+}
+
+.inkdock-look-outline-over .inkdock-brightness {
+  background-color: transparent;
+  border-color: #d2d2d2;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-outline-over .inkdock-brightness.is-idle {
+  -idle-opacity: 100;
+  background-color: transparent;
+  border-color: #d2d2d2;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-brightness StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-brightness .slider {
+  -barlevel-background-color: rgba(255, 255, 255, 0.35);
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-brightness.is-idle .slider {
+  -barlevel-background-color: rgba(255, 255, 255, 0.35);
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-note {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffffff;
+}
+
+.inkdock-pad.inkdock-look-outline-over {
+  background-color: rgba(28, 28, 31, 0.84);
+  border-color: #99999a;
+  border-radius: 14px;
+  color: #ffffff;
+  text-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-pad-handle {
+  background-color: transparent;
+  border-color: #d2d2d2;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 10px;
+  box-shadow: none;
+  color: #ffffff;
+  height: 36px;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 16px;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small,
+.inkdock-look-outline-over .inkdock-key {
+  border-radius: 10px;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small {
+  height: 52px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-key {
+  min-height: 76px;
+  padding-left: 0px;
+  padding-right: 0px;
+}
+
+.inkdock-look-outline-over .inkdock-key StIcon {
+  icon-shadow: 0 0 4px #000000;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small:active,
+.inkdock-look-outline-over .inkdock-key:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small:active StIcon,
+.inkdock-look-outline-over .inkdock-key:active StIcon {
+  icon-shadow: 0 0 4px #a6a6a6;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small:active {
+  height: 52px;
+}
+
+.inkdock-look-outline-over .inkdock-key:active {
+  min-height: 76px;
+}
+
+.inkdock-look-outline-over .inkdock-markup-button {
+  height: 76px;
+  padding-left: 0px;
+  padding-right: 0px;
+}
+
+.inkdock-look-outline-over .inkdock-markup-button:active {
+  height: 76px;
+}
+
+.inkdock-look-outline-over .inkdock-markup-hint,
+.inkdock-look-outline-over .inkdock-markup-news {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-markup-hint {
+  height: 20px;
+}
+
+.inkdock-look-outline-over .inkdock-markup-handle {
+  height: 48px;
+  padding-top: 28px;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small.is-open {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #38383d;
+  text-shadow: 0 0 4px #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small.is-open StIcon {
+  color: inherit;
+  icon-shadow: 0 0 4px #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small.is-open:active {
+  background-color: #a6a6a6;
+  color: #000000;
+}
+
+.inkdock-look-outline-over .inkdock-markup-button.is-idle {
+  background-color: transparent;
+  border-color: #828284;
+  box-shadow: none;
+  color: #e6e6e6;
+}
+
+.inkdock-look-outline-over .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small.is-open .inkdock-markup-bar {
+  background-color: #38383d;
+}
+
+.inkdock-look-outline-over .inkdock-pad-small:active .inkdock-markup-bar {
+  background-color: #000000;
+}
+
+.inkdock-look-outline-over .is-open:active .inkdock-markup-bar {
+  background-color: #000000;
+}
+
+.inkdock-pad.is-offer.inkdock-look-outline-over {
+  border-radius: 10px;
+}
+
+.inkdock-look-outline-over .inkdock-markup-left {
+  height: 3px;
+}
+
+.inkdock-look-high-contrast .inkdock-toolbar {
+  background-color: #000000;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-tab {
+  background-color: #000000;
+  border-color: #ffffff;
+  color: #ffffff;
+  text-shadow: none;
+  height: 56px;
+}
+
+.inkdock-look-high-contrast .inkdock-tab.at-left {
+  border-radius: 0 14px 14px 0;
+}
+
+.inkdock-look-high-contrast .inkdock-tab.at-right {
+  border-radius: 14px 0 0 14px;
+}
+
+.inkdock-look-high-contrast .inkdock-tab StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button,
+.inkdock-look-high-contrast .inkdock-pad-small,
+.inkdock-look-high-contrast .inkdock-key {
+  background-color: #000000;
+  border-color: #ffffff;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  text-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button {
+  border-radius: 12px;
+  height: 92px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.inkdock-look-high-contrast .inkdock-button:hover,
+.inkdock-look-high-contrast .inkdock-pad-small:hover,
+.inkdock-look-high-contrast .inkdock-key:hover {
+  background-color: #333333;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-on {
+  border-color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-open {
+  border-color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-off {
+  border-color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-warning {
+  border-color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button:focus {
+  border-color: #ffe14d;
+  box-shadow: none;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
+.inkdock-look-high-contrast .inkdock-button:active,
+.inkdock-look-high-contrast .inkdock-pad-small:active,
+.inkdock-look-high-contrast .inkdock-key:active {
+  border-color: #ffffff;
+  box-shadow: none;
+  padding-top: 0;
+  text-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button:active {
+  background-color: #4d4d4d;
+  color: #ffffff;
+  height: 92px;
+}
+
+.inkdock-look-high-contrast .inkdock-button:insensitive {
+  background-color: #000000;
+  border-color: #8c8c8c;
+  box-shadow: none;
+  color: #cccccc;
+  text-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-busy {
+  color: #cccccc;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-on {
+  background-color: #004d1a;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-open {
+  background-color: #003a8c;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-off {
+  background-color: #7a0000;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-warning {
+  background-color: #5c3b00;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-on.is-busy,
+.inkdock-look-high-contrast .inkdock-button.is-off.is-busy,
+.inkdock-look-high-contrast .inkdock-button.is-warning.is-busy {
+  color: #e6e6ea;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-busy:active {
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-on:active {
+  background-color: #004d1a;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-open:active {
+  background-color: #003a8c;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-off:active {
+  background-color: #7a0000;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-warning:active {
+  background-color: #5c3b00;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-button StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button:insensitive StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-on StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-off StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button.is-warning StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-button:active StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-brightness {
+  background-color: #000000;
+  border-color: #ffffff;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #ffffff;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-high-contrast .inkdock-brightness.is-idle {
+  -idle-opacity: 100;
+  background-color: #000000;
+  border-color: #ffffff;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-brightness StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-brightness .slider {
+  -barlevel-background-color: #767676;
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-brightness.is-idle .slider {
+  -barlevel-background-color: #767676;
+  -barlevel-active-background-color: #ffffff;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-note {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffe14d;
+}
+
+.inkdock-pad.inkdock-look-high-contrast {
+  background-color: #000000;
+  border-color: #ffffff;
+  border-radius: 14px;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-handle {
+  background-color: #000000;
+  border-color: #ffffff;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-radius: 10px;
+  box-shadow: none;
+  color: #ffffff;
+  height: 36px;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 16px;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small,
+.inkdock-look-high-contrast .inkdock-key {
+  border-radius: 10px;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small {
+  height: 52px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-key {
+  min-height: 76px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-high-contrast .inkdock-key StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small:active,
+.inkdock-look-high-contrast .inkdock-key:active {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small:active StIcon,
+.inkdock-look-high-contrast .inkdock-key:active StIcon {
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small:active {
+  height: 52px;
+}
+
+.inkdock-look-high-contrast .inkdock-key:active {
+  min-height: 76px;
+}
+
+.inkdock-look-high-contrast .inkdock-markup-button {
+  height: 76px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.inkdock-look-high-contrast .inkdock-markup-button:active {
+  height: 76px;
+}
+
+.inkdock-look-high-contrast .inkdock-markup-hint,
+.inkdock-look-high-contrast .inkdock-markup-news {
+  background-color: transparent;
+  border-radius: 10px;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-markup-hint {
+  height: 20px;
+}
+
+.inkdock-look-high-contrast .inkdock-markup-handle {
+  height: 48px;
+  padding-top: 28px;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small.is-open {
+  background-color: #003a8c;
+  border-color: #ffffff;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small.is-open StIcon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small.is-open:active {
+  background-color: #003a8c;
+  color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-markup-button.is-idle {
+  background-color: #000000;
+  border-color: #8c8c8c;
+  box-shadow: none;
+  color: #cccccc;
+}
+
+.inkdock-look-high-contrast .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small.is-open .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-look-high-contrast .inkdock-pad-small:active .inkdock-markup-bar {
+  background-color: #000000;
+}
+
+.inkdock-look-high-contrast .is-open:active .inkdock-markup-bar {
+  background-color: #ffffff;
+}
+
+.inkdock-pad.is-offer.inkdock-look-high-contrast {
+  border-radius: 10px;
+}
+
+.inkdock-look-high-contrast .inkdock-markup-left {
+  height: 3px;
 }

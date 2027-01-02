@@ -4,10 +4,11 @@
 // The column of buttons. Shows what it is told and reports what is pressed.
 
 import Clutter from "gi://Clutter";
+import Gio from "gi://Gio";
 import St from "gi://St";
 import { Slider } from "resource:///org/gnome/shell/ui/slider.js";
 import { AutoHide } from "./autohide.js";
-import { rows } from "./buttons.js";
+import { isWide, place, rowOf } from "./layout.js";
 
 export const MICROPHONE = {
   on: ["microphone-sensitivity-high-symbolic", "On", "is-on"],
@@ -28,6 +29,21 @@ export const POWER = {
   off: ["video-display-symbolic", "Off", ""],
 };
 export const UNKNOWN = ["dialog-warning-symbolic", "Not available", ""];
+
+// In GNOME's points. More space at the edge of the screen, where the frame of the
+// panel can cover a little.
+const SIDE = 8;
+const EDGE = 16;
+const BETWEEN = 8;
+// The width of a toolbar whose columns are so wide.
+export const widthOf = (column) => EDGE + 2 * column + BETWEEN + SIDE;
+// A row that is lower than the first one has smaller words and signs. The last
+// one is only for a lower screen with larger scaling.
+const SHORT = [
+  [95, ""],
+  [76, "is-short"],
+  [0, "is-low"],
+];
 
 class Button {
   // `full` is what a screen reader says instead of the short name.
@@ -52,7 +68,6 @@ class Button {
       style_class: "inkdock-button",
       child: box,
       can_focus: true,
-      x_expand: true,
       accessible_name: full,
     });
     this.actor.connect("clicked", onClick);
@@ -79,10 +94,14 @@ class Button {
   }
 
   // Its window or pad is open.
-  mark(isOpen) {
+  mark(isOpen, word = "Open") {
     if (isOpen) this.actor.add_style_class_name("is-open");
     else this.actor.remove_style_class_name("is-open");
-    this.actor.accessible_name = isOpen ? `${this._name}, Open` : this._name;
+    this.actor.accessible_name = isOpen ? `${this._name}, ${word}` : this._name;
+  }
+
+  setPicture(file) {
+    this._icon.gicon = new Gio.FileIcon({ file });
   }
 
   enable(enabled) {
@@ -92,16 +111,20 @@ class Button {
 }
 
 export class Toolbar {
-  // `actions`: sign, sketch, numberPad, camera, microphone,
+  // `actions`: sign, sketch, numberPad, markup, camera, microphone,
   // brightness(percent) and power.
-  constructor(actions, { isRight, isAutoHide }) {
+  // `isOnMain` is for the main screen. There Screen can also turn the lower one
+  // on again. `isCovered` as for auto-hide.
+  constructor(actions, { isRight, isAutoHide, isOnMain, isCovered, icons }) {
+    this._isOnMain = isOnMain;
     this._sign = new Button(
       "sign",
-      "Sign",
-      "document-edit-symbolic",
+      "PDF",
+      UNKNOWN[0],
       () => actions.sign(),
-      "Add Visual Signature",
+      "PDF, sign it or write on it",
     );
+    this._sign.setPicture(icons.get_child("inkdock-pdf-symbolic.svg"));
     this._sketch = new Button("sketch", "Sketch", "input-tablet-symbolic", () =>
       actions.sketch(),
     );
@@ -111,6 +134,10 @@ export class Toolbar {
       "input-dialpad-symbolic",
       () => actions.numberPad(),
     );
+    this._markup = new Button("markup", "Markup", UNKNOWN[0], () =>
+      actions.markup(),
+    );
+    this._markup.setPicture(icons.get_child("inkdock-markup-symbolic.svg"));
     this._camera = new Button("camera", "Camera", UNKNOWN[0], () =>
       actions.camera(),
     );
@@ -124,6 +151,7 @@ export class Toolbar {
       sign: this._sign.actor,
       sketch: this._sketch.actor,
       "number-pad": this._numberPad.actor,
+      markup: this._markup.actor,
       camera: this._camera.actor,
       mic: this._microphone.actor,
       brightness: this._makeBrightness(actions),
@@ -132,21 +160,25 @@ export class Toolbar {
     this._note = new St.Label({
       style_class: "inkdock-note",
       text: "Service not running",
-      x_align: Clutter.ActorAlign.CENTER,
-      y_align: Clutter.ActorAlign.CENTER,
-      y_expand: true,
     });
-    this._rows = [];
+    this._isRight = isRight;
+    this._cells = [];
 
-    this._content = new St.BoxLayout({
-      // More space at the edge of the screen, where the frame of the panel can
-      // cover a little.
-      style_class: `inkdock-toolbar ${isRight ? "at-right" : "at-left"}`,
-      orientation: Clutter.Orientation.VERTICAL,
+    // Everything in it has a fixed place, see _place().
+    this._content = new St.Widget({
+      style_class: "inkdock-toolbar",
       reactive: true,
       track_hover: true,
       x_expand: true,
       y_expand: true,
+    });
+    this._content.connect("captured-event", (_, event) => {
+      const T = Clutter.EventType;
+      const type = event.type();
+      if (type === T.TOUCH_BEGIN) this._isTouched = true;
+      if (type === T.TOUCH_END || type === T.TOUCH_CANCEL)
+        this._isTouched = false;
+      return Clutter.EVENT_PROPAGATE;
     });
     this._content.add_child(this._note);
     // The outer part only holds the reserved space, so that stays the same
@@ -162,6 +194,7 @@ export class Toolbar {
           this._content,
           isRight,
           () => this._isDragging || this._isBusy,
+          isCovered,
         )
       : null;
     this.actor.connect("destroy", () => {
@@ -173,8 +206,10 @@ export class Toolbar {
   }
 
   _makeBrightness(actions) {
-    this._percent = new St.Label({ x_align: Clutter.ActorAlign.CENTER });
     this._slider = new Slider(0);
+    // All of the height is for the finger.
+    this._slider.x_expand = true;
+    this._slider.y_expand = true;
     this._slider.name = "inkdock-brightness";
     this._slider.accessible_name = "Brightness";
     this._slider.connect("drag-begin", () => {
@@ -182,41 +217,139 @@ export class Toolbar {
     });
     this._slider.connect("drag-end", () => {
       this._isDragging = false;
+      this._isTouched = false; // The slider keeps the end of it for itself.
+      this._placeNote();
       this._autoHide?.letGo();
     });
     this._slider.connect("notify::value", () => {
-      const percent = Math.round(this._slider.value * 100);
-      this._percent.text = `Brightness ${percent}%`;
-      if (!this._isUpdating) actions.brightness(percent);
+      if (!this._isUpdating)
+        actions.brightness(Math.round(this._slider.value * 100));
     });
     const brightness = new St.BoxLayout({
       style_class: "inkdock-brightness",
-      orientation: Clutter.Orientation.VERTICAL,
-      x_expand: true,
     });
-    brightness.add_child(this._percent);
+    this._sun = new St.Icon({
+      icon_name: "display-brightness-symbolic",
+      y_align: Clutter.ActorAlign.CENTER,
+    });
+    brightness.add_child(this._sun);
     brightness.add_child(this._slider);
+    // How weak it looks without a use is up to the theme. A stylesheet has no
+    // opacity of its own.
+    brightness.connect("style-changed", () => {
+      const [isWeaker, opacity] = brightness
+        .get_theme_node()
+        .lookup_double("-idle-opacity", false);
+      for (const actor of [this._sun, this._slider])
+        actor.opacity = isWeaker ? opacity : 255;
+    });
     return brightness;
   }
 
-  // Shows all buttons but these, without empty rows. Buttons always have the
-  // same size, so next to one that is alone the right column stays empty. Only
-  // the brightness spans both columns. Screen stays at the bottom.
-  arrange(hidden) {
-    for (const row of this._rows) {
-      row.remove_all_children();
-      row.destroy();
+  // Shows the buttons at these places, see layout.js. The places of what is
+  // `missing` stay empty, and no other button moves there: a finger that wants
+  // Screen must not turn off the camera.
+  arrange(cells, missing) {
+    this._cells = cells;
+    for (const [id, actor] of Object.entries(this._actors))
+      if (id !== "brightness") actor.visible = !missing.includes(id);
+    for (const [id, actor] of Object.entries(this._actors))
+      if (!cells.includes(id) && actor.get_parent())
+        this._content.remove_child(actor);
+    // In the order of the places, which is also that of the keyboard focus.
+    for (const id of new Set(cells)) {
+      const actor = this._actors[id];
+      if (!actor) continue;
+      if (actor.get_parent())
+        this._content.set_child_above_sibling(actor, null);
+      else this._content.add_child(actor);
     }
-    this._rows = rows(hidden).map(({ group, ids }) => {
-      const row = new St.BoxLayout({ style_class: "inkdock-row" });
-      row.layout_manager.homogeneous = true;
-      for (const id of ids) row.add_child(this._actors[id]);
-      if (ids.length === 1 && group !== "brightness")
-        row.add_child(new St.Widget({ x_expand: true }));
-      if (group === "bottom") this._content.add_child(row);
-      else this._content.insert_child_below(row, this._note);
-      return row;
-    });
+    this._place();
+  }
+
+  // While it is, no button may move away from below a finger.
+  get isInUse() {
+    return this._isDragging || this._content.hover || this._isTouched;
+  }
+
+  // The size of the toolbar in the pixels of the stage. A point of a stylesheet
+  // has `unit` of them, and `scale` real pixels of the screen. `sizes` as in
+  // layout.js. `inset` is the part at the edge of the screen that a dock covers.
+  // It belongs to the toolbar only because GNOME reserves space from the edge.
+  resize(width, height, unit, scale, { sizes, inset = 0, tab = 0 } = {}) {
+    this.actor.set_size(width + inset, height);
+    this._content.margin_left = this._isRight ? 0 : inset;
+    this._content.margin_right = this._isRight ? inset : 0;
+    if (tab) this._autoHide?.setTab(tab);
+    this._size = { width, height, unit, scale, sizes };
+    this._place();
+  }
+
+  _place() {
+    if (!this._size) return;
+    const { width, height, unit, scale, sizes } = this._size;
+    const { button, rows, free } = place(
+      this._cells,
+      height / unit,
+      scale,
+      sizes,
+    );
+    const left = this._isRight ? SIDE : EDGE;
+    const inside = width / unit - SIDE - EDGE;
+    const column = (inside - BETWEEN) / 2;
+    const put = (actor, x, y, w, h) => {
+      actor.set_position(x * unit, y * unit);
+      actor.set_size(w * unit, h * unit);
+    };
+    const name = SHORT.find(([least]) => button >= least)[1];
+    for (const [, other] of SHORT)
+      if (other && other !== name) this._content.remove_style_class_name(other);
+    if (name) this._content.add_style_class_name(name);
+    for (const id of new Set(this._cells)) {
+      const actor = this._actors[id];
+      if (!actor) continue;
+      const at = this._cells.indexOf(id);
+      const row = rows[rowOf(at)];
+      if (isWide(id)) put(actor, left, row.y, inside, row.height);
+      else
+        put(
+          actor,
+          left + (at % 2) * (column + BETWEEN),
+          row.y,
+          column,
+          row.height,
+        );
+    }
+    this._spots = { left, inside, free, rows };
+    this._placeNote();
+  }
+
+  // In the largest gap. Without one, it takes the place of the brightness, which
+  // can't be used then either. A toolbar without both has no room for it: the
+  // menu says the same.
+  _placeNote() {
+    // Without a stage it has no font yet. update() comes when it has one.
+    if (!this._spots || !this._note.get_stage()) return;
+    // Nothing is taken away from under a finger.
+    if (this._isDragging) return;
+    const { left, inside, free, rows } = this._spots;
+    const { unit } = this._size;
+    const { brightness } = this._actors;
+    this._note.visible = !this._hasState;
+    const [, width] = this._note.get_preferred_width(-1);
+    const [, height] = this._note.get_preferred_height(-1);
+    const slider = rows[rowOf(this._cells.indexOf("brightness"))];
+    const hasGap = free.height * unit >= height;
+    const isInstead =
+      !this._hasState && !this._canDim && !hasGap && Boolean(slider);
+    brightness.visible = !isInstead;
+    const spot = hasGap ? free : isInstead && slider;
+    if (!spot) this._note.hide();
+    if (!spot || this._hasState) return;
+    this._note.set_position(
+      Math.round((left + inside / 2) * unit - width / 2),
+      Math.round((spot.y + spot.height / 2) * unit - height / 2),
+    );
   }
 
   destroy() {
@@ -236,9 +369,13 @@ export class Toolbar {
 
   // `state` is null while the service is not running. `busy` is a map with the
   // names of the actions that have not finished yet, and what is wanted.
-  update(state, busy, isPadOpen) {
+  // `markup` says whether it is on, and why it can't be used, if so. `light` has
+  // the brightness in percent, and whether it can be changed.
+  update(state, busy, isPadOpen, markup, light) {
     this._isBusy = busy.size > 0;
     this._numberPad.mark(isPadOpen);
+    this._markup.mark(markup.isOn, "On");
+    if (markup.problem) this._markup.show(UNKNOWN, false);
     this._sign.wait(busy.has("sign"));
     this._sketch.wait(busy.has("sketch"));
     this._camera.wait(busy.has("camera"));
@@ -248,19 +385,29 @@ export class Toolbar {
     this._camera.show(camera, camera[2] !== "");
     const microphone = MICROPHONE[state?.microphone] ?? UNKNOWN;
     this._microphone.show(microphone, microphone[2] !== "");
-    const isOn = state?.power === "on";
-    this._power.show(POWER[state?.power] ?? UNKNOWN, isOn);
-    this._slider.reactive = isOn;
-    this._slider.opacity = isOn ? 255 : 100;
-    this._note.opacity = state ? 0 : 255;
+    const power = state?.power;
+    this._power.show(
+      POWER[power] ?? UNKNOWN,
+      power === "on" || (this._isOnMain && power === "off"),
+    );
+    this._slider.reactive = light.canDim;
+    const { brightness } = this._actors;
+    if (light.canDim) brightness.remove_style_class_name("is-idle");
+    else brightness.add_style_class_name("is-idle");
+    const isNews =
+      this._hasState !== Boolean(state) || this._canDim !== light.canDim;
+    this._hasState = Boolean(state);
+    this._canDim = light.canDim;
+    if (isNews) this._placeNote();
     // The finger wins while it is on the slider.
-    if (state && !this._isDragging && !busy.has("brightness")) {
+    if (
+      light.percent !== null &&
+      !this._isDragging &&
+      !busy.has("brightness")
+    ) {
       this._isUpdating = true;
-      this._slider.value = state.brightness / 100;
-      this._percent.text = `Brightness ${state.brightness}%`;
+      this._slider.value = light.percent / 100;
       this._isUpdating = false;
-    } else if (!state) {
-      this._percent.text = "Brightness";
     }
   }
 }

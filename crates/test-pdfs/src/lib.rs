@@ -6,6 +6,7 @@
 //! The files are written byte by byte so each test controls exactly what is in
 //! them. Encryption and signing use the qpdf and openssl commands.
 
+use std::fmt::Write as _;
 use std::io;
 use std::process::Command;
 
@@ -178,6 +179,56 @@ pub fn user_unit(unit: f64) -> Vec<u8> {
 /// Content that leaves a `q` unrestored and a scale and shift active.
 pub fn unbalanced() -> Vec<u8> {
     one_page(LETTER, &format!("q\n0.5 0 0 0.5 30 40 cm\n{PAGE_CONTENT}"))
+}
+
+/// Content that stops in the middle of `tail`, as in a file that was cut off.
+pub fn cut_content(tail: &str) -> Vec<u8> {
+    one_page(LETTER, &format!("{PAGE_CONTENT}\n{tail}"))
+}
+
+/// Packed content that stops in the middle of a text, before its packing says
+/// that it ends. This is what an interrupted download or a bad disk leaves.
+pub fn cut_packed_content() -> Vec<u8> {
+    let text = format!("{PAGE_CONTENT}\nBT /F1 12 Tf 72 72 Td (The end is mis");
+    // One block that is stored as it is, and says that it is longer.
+    let length = (text.len() as u16) + 400;
+    let mut data = vec![0x78, 0x01, 0x01];
+    data.extend(length.to_le_bytes());
+    data.extend((!length).to_le_bytes());
+    data.extend(text.as_bytes());
+    let mut doc = Doc::new();
+    let mut stream = format!(
+        "<< /Filter /FlateDecode /Length {} >>\nstream\n",
+        data.len()
+    )
+    .into_bytes();
+    stream.extend(data);
+    stream.extend(b"\nendstream");
+    let contents = doc.add(stream);
+    let page = doc.add(format!(
+        "<< /Type /Page /Parent 2 0 R {LETTER} {RESOURCES} /Contents {contents} 0 R >>"
+    ));
+    doc.finish(&[page], "", "")
+}
+
+/// Two pages that share one list of notes, with a gray box at [100 600 400 640].
+pub fn shared_box() -> Vec<u8> {
+    let mut doc = Doc::new();
+    let look = doc.stream(
+        "/Type /XObject /Subtype /Form /BBox [100 600 400 640]",
+        "0.7 g 100 600 300 40 re f",
+    );
+    let note = doc.add(format!(
+        "<< /Type /Annot /Subtype /Square /Rect [100 600 400 640] /F 4 /AP << /N {look} 0 R >> >>"
+    ));
+    let list = doc.add(format!("[{note} 0 R]"));
+    let pages = [1, 2].map(|_| {
+        doc.page(
+            &format!("{LETTER} {RESOURCES} /Annots {list} 0 R"),
+            PAGE_CONTENT,
+        )
+    });
+    doc.finish(&pages, "", "")
 }
 
 /// `/Contents` is three streams, with one rectangle's operands split across two.
@@ -475,6 +526,284 @@ pub fn broken_image() -> Vec<u8> {
     doc.finish(&[page], "", "")
 }
 
+/// A page that is cropped, turned and has a large `/UserUnit`, all at once.
+pub fn cropped_unit(degrees: u16, unit: f64) -> Vec<u8> {
+    assert_right_angle(degrees);
+    one_page(
+        &format!(
+            "/MediaBox [-50 -20 700 900] /CropBox [100.25 150.5 500 650] /Rotate {degrees} \
+             /UserUnit {unit}"
+        ),
+        PAGE_CONTENT,
+    )
+}
+
+/// A page with notes by other people, in page coordinates:
+/// - a yellow highlight [100 590 300 630], with its own look
+/// - a green line made by another program [350 500 450 560]
+/// - a text note [500 700 520 720] with its window
+/// - two entries that are no notes at all
+pub fn notes() -> Vec<u8> {
+    let mut doc = Doc::new();
+    let page = doc.reserve();
+    let yellow = doc.stream(
+        "/Type /XObject /Subtype /Form /BBox [100 590 300 630]",
+        "1 1 0 rg 100 590 200 40 re f",
+    );
+    let green = doc.stream(
+        "/Type /XObject /Subtype /Form /BBox [350 500 450 560]",
+        "0 0.6 0.2 RG 4 w 355 505 m 445 555 l S",
+    );
+    let highlight = doc.add(format!(
+        "<< /Type /Annot /Subtype /Highlight /P {page} 0 R /Rect [100 590 300 630] /F 4 \
+         /QuadPoints [100 630 300 630 100 590 300 590] /C [1 1 0] /T (Reviewer) \
+         /Contents (Check this \\(twice\\)) /NM (other-1) /AP << /N {yellow} 0 R >> >>"
+    ));
+    let ink = doc.add(format!(
+        "<< /Type /Annot /Subtype /Ink /P {page} 0 R /Rect [350 500 450 560] /F 4 \
+         /InkList [[355 505 445 555]] /C [0 0.6 0.2] /BS << /W 4.0 >> /NM (other-2) \
+         /AP << /N {green} 0 R >> >>"
+    ));
+    let window = doc.reserve();
+    let note = doc.add(format!(
+        "<< /Type /Annot /Subtype /Text /P {page} 0 R /Rect [500 700 520 720] /F 28 \
+         /Contents (A note) /T (Reviewer) /NM (other-3) /Popup {window} 0 R >>"
+    ));
+    doc.set(
+        window,
+        format!(
+            "<< /Type /Annot /Subtype /Popup /P {page} 0 R /Rect [400 600 600 700] \
+             /Parent {note} 0 R /Open false >>"
+        ),
+    );
+    let contents = doc.stream("", PAGE_CONTENT);
+    doc.set(
+        page,
+        format!(
+            "<< /Type /Page /Parent 2 0 R {LETTER} {RESOURCES} /Contents {contents} 0 R \
+             /Annots [{highlight} 0 R null {ink} 0 R 7 {note} 0 R {window} 0 R] >>"
+        ),
+    );
+    doc.finish(&[page], "", "")
+}
+
+/// Two pages that share one list of notes, which holds one link.
+pub fn shared_notes() -> Vec<u8> {
+    let mut doc = Doc::new();
+    let link = doc.add(
+        "<< /Type /Annot /Subtype /Link /Rect [120 590 250 625] /Border [0 0 0] \
+         /A << /S /URI /URI (https://example.invalid/) >> >>",
+    );
+    let list = doc.add(format!("[{link} 0 R]"));
+    let pages = [1, 2].map(|_| {
+        doc.page(
+            &format!("{LETTER} {RESOURCES} /Annots {list} 0 R"),
+            PAGE_CONTENT,
+        )
+    });
+    doc.finish(&pages, "", "")
+}
+
+/// A cloud as drawing programs make it: half circles along a box, outwards.
+fn cloud([x0, y0, x1, y1]: [f64; 4], bumps: [u32; 2]) -> String {
+    let corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)];
+    let mut out = format!("{x0:.2} {y0:.2} m\n");
+    for (side, ends) in corners.windows(2).enumerate() {
+        let count = f64::from(bumps[side % 2]);
+        // Half a bump along the side, and the same outwards.
+        let (dx, dy) = (
+            (ends[1].0 - ends[0].0) / count / 2.0,
+            (ends[1].1 - ends[0].1) / count / 2.0,
+        );
+        let (ox, oy) = (dy, -dx);
+        let k = 0.5523;
+        for i in 0..bumps[side % 2] {
+            let (x, y) = (
+                ends[0].0 + dx * 2.0 * f64::from(i),
+                ends[0].1 + dy * 2.0 * f64::from(i),
+            );
+            let p = |along: f64, out: f64| {
+                format!(
+                    "{:.2} {:.2}",
+                    x + dx * along + ox * out,
+                    y + dy * along + oy * out
+                )
+            };
+            let _ = writeln!(
+                out,
+                "{} {} {} c\n{} {} {} c",
+                p(0.0, k),
+                p(1.0 - k, 1.0),
+                p(1.0, 1.0),
+                p(1.0 + k, 1.0),
+                p(2.0, k),
+                p(2.0, 0.0),
+            );
+        }
+    }
+    out + "h\n"
+}
+
+/// What a program for drawings adds to a page: each with its `/Rect` in page
+/// coordinates and its color from 0 to 255, in the order of [`drawing_notes`].
+pub const DRAWING_NOTES: [(&str, [u32; 4], [u8; 3]); 4] = [
+    ("Polygon", [60, 430, 260, 560], [204, 0, 153]),
+    ("Square", [330, 430, 530, 560], [0, 153, 153]),
+    ("Line", [60, 190, 540, 250], [255, 128, 0]),
+    ("FreeText", [330, 640, 530, 720], [0, 128, 0]),
+];
+
+/// Where a point of a page of 612 x 792 is shown, from its upper left corner, if the
+/// page has this `/Rotate`.
+pub fn shown_at(degrees: u16, x: f64, y: f64) -> (f64, f64) {
+    assert_right_angle(degrees);
+    match degrees {
+        0 => (x, 792.0 - y),
+        90 => (y, x),
+        180 => (612.0 - x, y),
+        _ => (792.0 - y, 612.0 - x),
+    }
+}
+
+/// A page with `/Rotate` and the marks that programs for drawings make: a cloud of
+/// many corners, a box with a cloudy border, a line with an arrow, and text.
+/// With `have_looks` each has a look of its own. Without, the PDF program has to
+/// draw it from the other entries.
+pub fn drawing_notes(degrees: u16, have_looks: bool) -> Vec<u8> {
+    assert_right_angle(degrees);
+    let mut doc = Doc::new();
+    let page = doc.reserve();
+    let drawn = [
+        cloud([72.0, 442.0, 248.0, 548.0], [8, 5]) + "S",
+        cloud([342.0, 442.0, 518.0, 548.0], [8, 5]) + "S",
+        "70 200 m 530 240 l S 518 232 m 530 240 l 516 245 l S".to_owned(),
+        "331.5 641.5 197 77 re S 0 0.502 0 rg BT /F1 16 Tf 342 690 Td (Hole 12 mm) Tj \
+         0 -24 Td (see sheet 2) Tj ET"
+            .to_owned(),
+    ];
+    let more = [
+        "/Vertices [72 442 248 442 248 548 72 548] /BE << /S /C /I 2 >> /IT /PolygonCloud",
+        "/BE << /S /C /I 2 >> /RD [12 12 12 12]",
+        "/L [70 200 530 240] /LE [/None /OpenArrow]",
+        "/DA (0 0.502 0 rg /Helv 16 Tf) /DS (font: 16pt Helvetica; color: #008000)",
+    ];
+    let notes: Vec<String> = DRAWING_NOTES
+        .iter()
+        .zip(drawn)
+        .zip(more)
+        .enumerate()
+        .map(|(i, (((kind, [x0, y0, x1, y1], color), commands), more))| {
+            let rect = format!("[{x0} {y0} {x1} {y1}]");
+            let [r, g, b] = color.map(|v| f64::from(v) / 255.0);
+            let color = format!("{r:.3} {g:.3} {b:.3}");
+            let look = if have_looks {
+                let form = doc.stream(
+                    &format!("/Type /XObject /Subtype /Form /BBox {rect} {RESOURCES}"),
+                    &format!("{color} RG 3 w {commands}"),
+                );
+                format!("/AP << /N {form} 0 R >>")
+            } else {
+                String::new()
+            };
+            // The color of a text is that of its paper.
+            let paint = if *kind == "FreeText" { "1 1 1" } else { &color };
+            let note = doc.add(format!(
+                "<< /Type /Annot /Subtype /{kind} /P {page} 0 R /Rect {rect} /F 4 /C [{paint}] \
+                 /BS << /W 3 /S /S >> /T (Reviewer) /Contents (Hole 12 mm) /NM (drawing-{i}) \
+                 /M (D:20270101120000Z) {more} {look} >>"
+            ));
+            format!("{note} 0 R")
+        })
+        .collect();
+    let contents = doc.stream("", PAGE_CONTENT);
+    doc.set(
+        page,
+        format!(
+            "<< /Type /Page /Parent 2 0 R {LETTER} /Rotate {degrees} {RESOURCES} \
+             /Contents {contents} 0 R /Annots [{}] >>",
+            notes.join(" ")
+        ),
+    );
+    doc.finish(&[page], "", "")
+}
+
+/// A place on [`sheet`] for one mark, in points of the page as shown.
+pub struct Place {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// The twelve empty frames on [`sheet`], row by row.
+pub fn sheet_places() -> Vec<Place> {
+    (0..12)
+        .map(|i| Place {
+            x: 72.0 + f64::from(i % 4) * 276.0,
+            y: 340.0 + f64::from(i / 4) * 116.0,
+            width: 252.0,
+            height: 84.0,
+        })
+        .collect()
+}
+
+/// A made-up drawing on one B-size sheet, 17 x 11 inches as shown. The page is
+/// stored upright and turned with `/Rotate 90`, as many drawing programs do.
+/// Each of `labels` is printed below its frame of [`sheet_places`].
+pub fn sheet(labels: &[&str]) -> Vec<u8> {
+    let mut c = String::from("0 1 -1 0 792 0 cm\n0 G 0 g 1.5 w 36 36 1152 720 re S\n");
+    let mut text = |size: f64, x: f64, y: f64, what: &str| {
+        let what = what
+            .replace('\\', "\\\\")
+            .replace('(', "\\(")
+            .replace(')', "\\)");
+        c.push_str(&format!(
+            "BT /F1 {size} Tf {x:.2} {:.2} Td ({what}) Tj ET\n",
+            792.0 - y
+        ));
+    };
+    text(16.0, 72.0, 72.0, "EXAMPLE PLATE");
+    text(
+        10.0,
+        72.0,
+        90.0,
+        "Made-up drawing for a test. Not a real part.",
+    );
+    text(9.0, 262.0, 118.0, "120.0");
+    text(9.0, 480.0, 205.0, "60.0");
+    text(9.0, 560.0, 150.0, "4 x 6.5 THRU");
+    text(9.0, 560.0, 166.0, "Material: aluminum, 5 mm");
+    text(9.0, 560.0, 182.0, "Break sharp edges");
+    text(9.0, 940.0, 716.0, "TEST-001   REV A   SCALE 1:1");
+    for (place, label) in sheet_places().iter().zip(labels) {
+        text(9.0, place.x, place.y + place.height + 13.0, label);
+    }
+    // The plate with four holes, its dimensions, and the title block.
+    c.push_str("1 w 132 540 330 124 re S\n0.4 w\n");
+    for (x, y) in [(156, 564), (438, 564), (156, 640), (438, 640)] {
+        c.push_str(&format!(
+            "{} {y} m {} {y} l S {x} {} m {x} {} l S {} {} 12 12 re S\n",
+            x - 12,
+            x + 12,
+            y - 12,
+            y + 12,
+            x - 6,
+            y - 6
+        ));
+    }
+    c.push_str("132 670 m 462 670 l S 470 540 m 470 664 l S 900 60 264 40 re S\n0.6 G\n");
+    for p in sheet_places() {
+        c.push_str(&format!(
+            "{} {} {} {} re S\n",
+            p.x,
+            792.0 - p.y - p.height,
+            p.width,
+            p.height
+        ));
+    }
+    one_page("/MediaBox [0 0 792 1224] /Rotate 90", &c)
+}
+
 /// Bytes that are not a PDF.
 pub fn garbage() -> Vec<u8> {
     b"This is a plain text file, not a PDF.\n".to_vec()
@@ -584,4 +913,163 @@ fn sign(data: &[u8]) -> io::Result<Vec<u8>> {
         .args(["-signer", "cert.pem", "-inkey", "key.pem"])
         .args(["-in", "data", "-out", "sig.der"]))?;
     std::fs::read(dir.path().join("sig.der"))
+}
+
+/// One way to draw the highlighter on [`highlighters`].
+pub struct Way<'a> {
+    pub title: &'a str,
+    /// From 0 to 255.
+    pub color: (u8, u8, u8),
+    /// From 0 to 1.
+    pub strength: f64,
+    pub multiply: bool,
+}
+
+/// The size of each line of text on [`highlighters`], how far its bar is from
+/// the top of the page as shown, and how high the bar is. All in points.
+pub const BARS: [(u32, f64, f64); 8] = [
+    (8, 196.0, 14.0),
+    (9, 226.0, 14.0),
+    (10, 256.0, 14.0),
+    (11, 286.0, 14.0),
+    (12, 316.0, 14.0),
+    (13, 350.0, 18.0),
+    (14, 384.0, 18.0),
+    (15, 418.0, 18.0),
+];
+
+/// Where column `i` of [`highlighters`] begins. It is 160 points wide.
+#[must_use]
+pub fn column(i: usize) -> f64 {
+    [48.0, 226.0, 404.0][i]
+}
+
+/// One Letter page with the same made-up text in three columns, each with the
+/// highlighter drawn in another way. For a look in different PDF programs.
+#[must_use]
+pub fn highlighters(ways: &[Way; 3]) -> Vec<u8> {
+    fn say(c: &mut String, size: u32, x: f64, y: f64, what: &str) {
+        c.push_str(&format!(
+            "BT /F1 {size} Tf {x:.1} {:.1} Td ({what}) Tj ET\n",
+            792.0 - y
+        ));
+    }
+    let mut c = String::from("0 g\n");
+    say(&mut c, 16, 48.0, 60.0, "Highlighter test");
+    for (i, line) in [
+        "Made-up text. Please look at this page in each PDF program.",
+        "In which column is the yellow strong enough, and the text below it easy to read?",
+        "Is a crossing darker than the rest? It should not be.",
+    ]
+    .iter()
+    .enumerate()
+    {
+        #[allow(clippy::cast_precision_loss)]
+        say(&mut c, 10, 48.0, 80.0 + 14.0 * i as f64, line);
+    }
+    let mut doc = Doc::new();
+    let mut forms = String::new();
+    for (i, way) in ways.iter().enumerate() {
+        let x = column(i);
+        say(&mut c, 12, x, 146.0, &format!("Column {}", i + 1));
+        say(&mut c, 9, x, 162.0, way.title);
+        for (size, y, high) in BARS {
+            // The small letters are in the middle of the bar.
+            let base = y + high / 2.0 + f64::from(size) * 0.26;
+            let what = format!("{size} pt: torque 9 Nm");
+            say(&mut c, size, x + 8.0, base, &what);
+        }
+        // Below: a drawing in color, a gray area and white text on black.
+        say(&mut c, 9, x, 462.0, "On a drawing:");
+        c.push_str(&format!(
+            "q 1 w 0.11 0.37 0.84 RG {x} 262 70 50 re S 0.88 0.11 0.14 RG {} 262 m {} 312 l S\n",
+            x + 80.0,
+            x + 150.0
+        ));
+        c.push_str(&format!(
+            "0.8 g {x} 190 70 50 re f 0 g {} 190 70 50 re f 1 g\n",
+            x + 80.0
+        ));
+        say(&mut c, 11, x + 88.0, 581.0, "White");
+        c.push_str("0 g\n");
+        say(&mut c, 11, x + 8.0, 581.0, "On gray");
+        c.push_str("Q\n");
+        say(&mut c, 9, x, 630.0, "Two lines that cross:");
+
+        let mut bars = String::new();
+        for (_, y, high) in BARS {
+            bars.push_str(&bar(x, 792.0 - y - high / 2.0, 156.0, high));
+        }
+        bars.push_str(&bar(x, 287.0, 156.0, 14.0));
+        bars.push_str(&bar(x, 215.0, 156.0, 14.0));
+        bars.push_str(&bar(x, 126.0, 156.0, 14.0));
+        bars.push_str(&format!(
+            "{} 90 m {} 90 l {} 152 l {} 152 l h\n",
+            x + 70.0,
+            x + 84.0,
+            x + 84.0,
+            x + 70.0
+        ));
+        let part = |v: u8| f64::from(v) / 255.0;
+        let (r, g, b) = way.color;
+        let blend = if way.multiply { "/BM /Multiply " } else { "" };
+        let form = doc.stream(
+            &format!(
+                "/Type /XObject /Subtype /Form /BBox [{} 80 {} 620] /Resources << /ExtGState << /G << /Type /ExtGState {blend}/ca {} >> >> >>",
+                x - 8.0,
+                x + 170.0,
+                way.strength
+            ),
+            &format!(
+                "/G gs\n{:.4} {:.4} {:.4} rg\n{bars}f",
+                part(r),
+                part(g),
+                part(b)
+            ),
+        );
+        forms.push_str(&format!("/H{i} {form} 0 R "));
+        c.push_str(&format!("q /H{i} Do Q\n"));
+    }
+    // Pen lines are above the highlighter.
+    for i in 0..3 {
+        let x = column(i);
+        say(&mut c, 9, x, 720.0, "The red line is above the yellow.");
+        c.push_str(&format!(
+            "q 2 w 0.88 0.11 0.14 RG {} 104 m {} 148 l S Q\n",
+            x + 100.0,
+            x + 140.0
+        ));
+    }
+    let font = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>";
+    let page = doc.page(
+        &format!("/MediaBox [0 0 612 792] /Resources << {font} /XObject << {forms}>> >>"),
+        &c,
+    );
+    doc.finish(&[page], "", "")
+}
+
+/// A straight line of a highlighter with round ends, from left to right.
+/// It turns the same way as the upright one, so that both fill together.
+fn bar(x: f64, middle: f64, width: f64, high: f64) -> String {
+    let r = high / 2.0;
+    let k = r * 0.5523;
+    let (low, top, right) = (middle - r, middle + r, x + width);
+    format!(
+        "{:.2} {low:.2} m {:.2} {low:.2} l {:.2} {low:.2} {right:.2} {:.2} {right:.2} {middle:.2} c \
+         {right:.2} {:.2} {:.2} {top:.2} {:.2} {top:.2} c {:.2} {top:.2} l \
+         {:.2} {top:.2} {x:.2} {:.2} {x:.2} {middle:.2} c {x:.2} {:.2} {:.2} {low:.2} {:.2} {low:.2} c h\n",
+        x + r,
+        right - r,
+        right - r + k,
+        middle - k,
+        middle + k,
+        right - r + k,
+        right - r,
+        x + r,
+        x + r - k,
+        middle + k,
+        middle - k,
+        x + r - k,
+        x + r
+    )
 }

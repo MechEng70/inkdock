@@ -3,9 +3,16 @@
 
 //! What to tell the user before saving, and the save itself.
 
-use std::path::{Path, PathBuf};
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+};
 
 use pdf_ink::{Blocked, CoveredField, FieldId, FieldState, Mark, PdfError, PdfInfo, SaveError};
+use rustix::{
+    fs::{CWD, RenameFlags, renameat_with},
+    io::Errno,
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Warning {
@@ -86,7 +93,7 @@ fn about_fields(fields: &[CoveredField]) -> Vec<String> {
     let mut parts = Vec::new();
     if let Some(names) = with(FieldState::Flattens) {
         parts.push(format!(
-            "Your ink covers these form fields. In the signed copy they will stop being \
+            "Your ink covers these form fields. In the saved copy they will stop being \
              fillable. What they show now stays on the page:\n{names}"
         ));
     }
@@ -187,6 +194,8 @@ pub struct Job {
     pub bytes: Vec<u8>,
     pub password: Option<String>,
     pub marks: Vec<Mark>,
+    /// Without one the copy is called a redline.
+    pub has_signature: bool,
 }
 
 impl Job {
@@ -205,6 +214,11 @@ impl Job {
             None => pdf_ink::save_copy(&self.original, &self.bytes, &new.bytes),
         }
         .map_err(Failure::Save)?;
+        let path = if self.has_signature {
+            path
+        } else {
+            call_redline(path, &self.original)
+        };
         Ok(Saved {
             path,
             is_damaged: new.is_damaged,
@@ -212,9 +226,83 @@ impl Job {
     }
 }
 
+/// Gives a copy without a signature the name `<name>-redline.pdf`, or one with a
+/// number if that is taken. Never replaces a file. Where the folder can't do that,
+/// as on some network folders, the copy keeps the name it has.
+fn call_redline(saved: PathBuf, original: &Path) -> PathBuf {
+    let is_pdf = original
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    let stem = if is_pdf {
+        original.file_stem()
+    } else {
+        original.file_name()
+    };
+    for n in 1..=10_000 {
+        let mut name = OsString::from(stem.unwrap_or_default());
+        name.push("-redline");
+        if n > 1 {
+            name.push(format!("-{n}"));
+        }
+        name.push(".pdf");
+        let new = saved.with_file_name(name);
+        match renameat_with(CWD, &saved, CWD, &new, RenameFlags::NOREPLACE) {
+            Ok(()) => {
+                // The copy is written already. Only its new name could be lost.
+                if let Some(Ok(folder)) = new.parent().map(std::fs::File::open) {
+                    let _ = folder.sync_all();
+                }
+                return new;
+            }
+            Err(Errno::EXIST) => {}
+            Err(_) => break,
+        }
+    }
+    saved
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_signature_makes_a_signed_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let original = dir.path().join("plan.PDF");
+        let bytes = test_pdfs::simple();
+        std::fs::write(&original, &bytes).unwrap();
+        // Somebody else's file, and a link that leads nowhere.
+        std::fs::write(dir.path().join("plan-redline.pdf"), "mine").unwrap();
+        std::os::unix::fs::symlink("/nowhere", dir.path().join("plan-redline-2.pdf")).unwrap();
+        let job = |has_signature| Job {
+            original: original.clone(),
+            bytes: bytes.clone(),
+            password: None,
+            marks: vec![Mark {
+                page: 0,
+                shapes: vec![
+                    [(0.0, 0.0), (50.0, 0.0), (50.0, 50.0)]
+                        .map(|(x, y)| ink_core::Point::new(x, y))
+                        .to_vec(),
+                ],
+                to_page: pdf_ink::inspect(&bytes, None).unwrap().pages[0]
+                    .unwrap()
+                    .view_to_page(),
+                color: pdf_ink::INK,
+                darkens: false,
+            }],
+            has_signature,
+        };
+        let name = |has| job(has).run(&[], None).unwrap().name();
+        assert_eq!(name(false), "plan-redline-3.pdf");
+        assert_eq!(name(false), "plan-redline-4.pdf");
+        assert_eq!(name(true), "plan-signed.pdf");
+        let read = |name: &str| std::fs::read(dir.path().join(name)).unwrap();
+        assert_eq!(read("plan-redline.pdf"), b"mine");
+        assert_eq!(read("plan.PDF"), bytes);
+        // And nothing is left over.
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 6);
+    }
 
     fn info() -> PdfInfo {
         PdfInfo {
@@ -302,6 +390,8 @@ mod tests {
                 p(0.0, 792.0),
             ]],
             to_page: page.view_to_page(),
+            color: pdf_ink::INK,
+            darkens: false,
         };
         let found = pdf_ink::covered_fields(&bytes, None, &[everything]).unwrap();
         found

@@ -172,8 +172,7 @@ impl Service {
         let mutes = self.microphone.borrow_mut().set(on);
         self.save_microphone();
         self.audio.apply(mutes);
-        let wanted = if on { State::On } else { State::Off };
-        if wait_for(2000, || self.microphone.borrow().state() == wanted).await {
+        if wait_for(2000, || self.microphone.borrow().is_done(on)).await {
             Ok(())
         } else if on {
             Err("The microphone could not be turned on".into())

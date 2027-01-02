@@ -8,6 +8,22 @@
 # INKDOCK_UI_SHOTS=<folder> also saves pictures of the windows there.
 set -u
 cd "$(dirname "$0")/.." || exit 1
+. tests/desktop/sandbox.sh
+turns=(
+  "viewing signing_flow box_sizes box_by_finger box_by_mouse
+    box_without_extension box_screen_off box_without_lower_screen fields_flow
+    redline_flow redline_foreign redline_narrow redline_unsaved sketch_flow sketch_view sketch_pan sketch_lost sketch_zoom
+    sketch_zoom_keys"
+  "sketch_pinch sketch_speed sketch_colors sketch_colors_from_before
+    sketch_colors_held sketch_colors_changed sketch_colors_while_held
+    sketch_beside_signing sketch_screen_off sketch_without_extension
+    screens_sketch screens_zoom screens_lid screens_signing
+    screens_without_extension"
+)
+if [ $# = 0 ]; then
+  take_turns "$PWD/tests/ui.sh" "${turns[@]}"
+  exit
+fi
 [ "${INKDOCK_LIMITED:-}" = 1 ] || exec scripts/limited.sh "$PWD/tests/ui.sh" "$@"
 
 for tool in bwrap gnome-shell mutter dbus-run-session gdbus qpdf glib-compile-schemas; do
@@ -106,30 +122,26 @@ KEYS
   local backend=memory
   [ "$kind" = shell ] && backend=keyfile
   # With process numbers of its own, so nothing that GNOME starts outlives it.
-  timeout --kill-after=5 55 bwrap --dev-bind / / --proc /proc \
-    --unshare-pid --die-with-parent env -i \
+  timeout --kill-after=5 110 "${SANDBOX[@]}" env -i "${SOFTWARE[@]}" \
     PATH="$PATH" LANG=C.UTF-8 \
     HOME="$dir/home" TMPDIR="$dir/tmp" XDG_RUNTIME_DIR="$dir/run" \
     XDG_CONFIG_HOME="$dir/home/config" XDG_DATA_HOME="$dir/home/data" \
     XDG_CACHE_HOME="$dir/home/cache" \
     GSETTINGS_BACKEND="$backend" GIO_USE_VFS=local GTK_A11Y=none \
     GDK_BACKEND=wayland GDK_DEBUG=no-portals ADW_DISABLE_PORTAL=1 \
-    INKDOCK_TEST_LOWER_SCREEN="$lower" INKDOCK_TEST_MAIN_SCREEN=Meta-0 \
+    INKDOCK_TEST_COMPUTER=UX8402VV INKDOCK_TEST_LOWER_SCREEN="$lower" INKDOCK_TEST_MAIN_SCREEN=Meta-0 \
     INKDOCK_TEST_MAIN_PER_MM="$per_mm" INKDOCK_UI_TEST=1 \
     ${INKDOCK_UI_SHOTS:+INKDOCK_UI_SHOTS="$INKDOCK_UI_SHOTS"} \
+    bash "$PWD/tests/desktop/watch.sh" "$dir/chip" \
     dbus-run-session -- "${command[@]}" \
     "$tmp/inner.sh" "$binary" "$dir/status" "$name" >"$dir/log" 2>&1
 }
 
-tests=(viewing signing_flow box_sizes box_by_finger box_by_mouse box_without_extension
-  box_screen_off box_without_lower_screen fields_flow drawing_flow sketch_flow
-  sketch_view sketch_pan sketch_beside_signing sketch_screen_off sketch_without_extension
-  screens_sketch screens_lid screens_signing screens_without_extension)
-[ $# -gt 0 ] && tests=("$@")
+tests=("$@")
 # One after the other, because each needs a lot of memory.
 for t in "${tests[@]}"; do
   case $t in
-    signing_flow | box_sizes | box_by_* | screens_sketch | screens_lid | screens_signing | sketch_flow | sketch_view | sketch_pan | sketch_beside_signing) session "$t" shell Meta-1 ;;
+    signing_flow | box_sizes | box_by_* | screens_sketch | screens_zoom | sketch_lost | sketch_zoom | sketch_zoom_keys | sketch_pinch | sketch_speed | screens_lid | screens_signing | sketch_flow | sketch_view | sketch_pan | sketch_colors | sketch_colors_from_before | sketch_colors_held | sketch_colors_changed | sketch_colors_while_held | sketch_beside_signing) session "$t" shell Meta-1 ;;
     box_screen_off | sketch_screen_off) session "$t" shell missing ;;
     box_without_lower_screen) session "$t" plain missing ;;
     *) session "$t" plain Meta-1 ;;
@@ -138,9 +150,11 @@ done
 
 failed=0
 for t in "${tests[@]}"; do
+  check_chip "$tmp/$t/chip" || failed=1
   status=$(cat "$tmp/$t/status" 2>/dev/null || echo "none")
   if [ "$status" = 0 ] && grep -q '^test result: ok. 1 passed' "$tmp/$t/log"; then
     echo "ui.sh: $t passed"
+    [ "$t" != redline_speed ] || grep "^SPEED" "$tmp/$t/log"
   else
     echo "ui.sh: $t failed ($status)"
     grep -vE 'dbus-daemon|WARNING|Message|libva|^$' "$tmp/$t/log" | tail -n "${INKDOCK_UI_LINES:-40}"

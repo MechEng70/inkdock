@@ -3,8 +3,8 @@
 
 //! InkDock's user service: lower screen, microphone and pen settings.
 
-/// Such as `0.2.0-beta.1 (1a2b3c4)`. `scripts/build.sh` gives the commit.
-pub const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), " (", env!("INKDOCK_COMMIT"), ")");
+/// Such as `0.2.0 beta 1 (1a2b3c4)`. `scripts/build.sh` gives the commit.
+pub const VERSION: &str = env!("INKDOCK_VERSION");
 
 pub mod alone;
 pub mod audio;

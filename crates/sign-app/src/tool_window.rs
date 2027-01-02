@@ -116,6 +116,8 @@ pub struct Content {
     /// Whether the window should not get smaller on another screen, because
     /// what is out of sight cannot be reached.
     pub keeps_size: Box<dyn Fn() -> bool>,
+    /// Whether the middle of the view stays in the middle on another screen.
+    pub keeps_middle: bool,
 }
 
 /// Widget, size in millimetres, and the least number of pixels.
@@ -160,7 +162,7 @@ impl Spot {
                     let surface = p.surface()?;
                     surface.display().monitor_at_surface(&surface)
                 });
-                (OTHER, in_use)
+                (OTHER, in_use.or_else(lower_screen::find_any))
             },
             |(kind, monitor)| (kind, Some(monitor)),
         );
@@ -342,6 +344,7 @@ impl Spot {
 
     pub fn reset(self: &Rc<Self>, window: &gtk::Window) {
         let at = self.here.borrow().screen.default_box();
+        self.paper.grip(false, false);
         if self.with_shell {
             // The ink stays where it is on the screen, as with any new size.
             let from = shell::where_is(&self.title).map(|(_, p)| p);
@@ -430,7 +433,15 @@ impl Spot {
         for sized in self.sized.borrow().iter() {
             self.apply_size(sized);
         }
-        self.paper.set_zoom(self.per_mm() / self.paper.per_mm());
+        if self
+            .content
+            .borrow()
+            .as_ref()
+            .is_some_and(|c| c.keeps_middle)
+        {
+            self.paper.hold_middle();
+        }
+        self.paper.set_base(self.per_mm() / self.paper.per_mm());
         self.changed();
         self.name_button();
     }
@@ -691,7 +702,7 @@ fn grip(window: &gtk::Window, guard: &Rc<PalmGuard>, spot: &Spot, what: Grip) ->
             match what {
                 Grip::Move => surface.begin_move(&device, button, x, y, time),
                 Grip::Resize(edge) => {
-                    paper.hold(
+                    paper.grip(
                         matches!(edge, Edge::West | Edge::NorthWest | Edge::SouthWest),
                         matches!(edge, Edge::North | Edge::NorthWest | Edge::NorthEast),
                     );
@@ -758,8 +769,29 @@ pub fn add_style() {
     }
 }
 
+/// Gives widgets a size that a finger can hit.
+pub trait KeepSize {
+    /// `size` is in millimetres, `least` in pixels.
+    fn keep(&self, widget: &gtk::Widget, size: (f64, f64), least: i32);
+}
+
+impl KeepSize for Spot {
+    fn keep(&self, widget: &gtk::Widget, size: (f64, f64), least: i32) {
+        self.keep_size(widget, size, least);
+    }
+}
+
+/// A number for the finger of a touch event, the same until it is lifted.
+pub fn finger(event: &gdk::Event) -> usize {
+    use glib::translate::ToGlibPtr;
+
+    let sequence = event.event_sequence();
+    let pointer: *const gdk::ffi::GdkEventSequence = sequence.to_glib_none().0;
+    pointer as usize
+}
+
 /// Notes pen, touch and mouse activity anywhere in the window.
-pub fn watch_pointer(window: &gtk::Window, guard: &Rc<PalmGuard>) {
+pub fn watch_pointer(window: &impl IsA<gtk::Window>, guard: &Rc<PalmGuard>) {
     let watcher = gtk::EventControllerLegacy::new();
     watcher.set_propagation_phase(gtk::PropagationPhase::Capture);
     watcher.connect_event({
@@ -769,14 +801,19 @@ pub fn watch_pointer(window: &gtk::Window, guard: &Rc<PalmGuard>) {
                 guard.pen_seen(glib::monotonic_time());
             }
             match event.event_type() {
-                gdk::EventType::TouchBegin => guard.pressed(true),
+                gdk::EventType::TouchBegin => {
+                    guard.touched(finger(event), glib::monotonic_time());
+                }
+                gdk::EventType::TouchEnd | gdk::EventType::TouchCancel => {
+                    guard.lifted(finger(event));
+                }
                 gdk::EventType::ButtonPress | gdk::EventType::KeyPress => guard.pressed(false),
                 _ => {}
             }
             glib::Propagation::Proceed
         }
     });
-    window.add_controller(watcher);
+    window.upcast_ref::<gtk::Window>().add_controller(watcher);
 }
 
 /// Runs `run` on a click, unless a palm did it.

@@ -17,7 +17,7 @@ use super::{
     },
     pointer::Pointer,
     settle,
-    signing::{LOWER_TOP, button, middle_of, on_desktop, press, scribble},
+    signing::{LOWER_TOP, button, find_button, middle_of, on_desktop, press, scribble},
     sketching::{clipboard_picture, draw, lines, open_pad, pads, tap, tap_named},
     wait,
 };
@@ -26,7 +26,7 @@ const LOWER: &str = "Meta-1";
 const MAIN: &str = "Meta-0";
 
 #[track_caller]
-fn on(window: &impl IsA<gtk::Window>, screen: &str) -> Pixels {
+pub fn on(window: &impl IsA<gtk::Window>, screen: &str) -> Pixels {
     let window = window.as_ref();
     wait(&format!("window on {screen}"), || {
         steady_place(window).0 == screen
@@ -50,9 +50,9 @@ fn is_chosen(pad: &adw::Window, name: &str) -> bool {
     b.has_css_class("chosen")
 }
 
-/// Millimetres of the sent picture on a screen with these pixels.
+/// Millimetres of the copied picture on a screen with these pixels.
 fn sent(mouse: &Pointer, pad: &adw::Window, per_mm: f64) -> (f64, f64) {
-    tap(mouse, pad, "Send");
+    tap(mouse, pad, "Copy");
     let picture = clipboard_picture().0;
     keep_sent(&format!("sent-{per_mm}.png"));
     (
@@ -76,8 +76,8 @@ fn has_other_screen(window: &impl IsA<gtk::Widget>) -> bool {
     b.unwrap().is_visible()
 }
 
-/// Turns the main screen off or on, as closing the lid does.
-fn set_main(is_on: bool) {
+/// Turns screens off or on. Without the main one it is as with a closed lid.
+fn set_screens(has_main: bool, has_lower: bool) {
     let name = "org.gnome.Mutter.DisplayConfig";
     let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).unwrap();
     let call = |method: &str, args: Option<&glib::Variant>| {
@@ -110,13 +110,17 @@ fn set_main(is_on: bool) {
             .unwrap()
     };
     let (main, lower) = (mode(MAIN, "1920x1200@"), mode(LOWER, "2880x864@"));
-    let layout = if is_on {
-        format!(
-            "[(0, 0, 1.5, uint32 0, true, [('{MAIN}', '{main}', @a{{sv}} {{}})]), \
-             (0, 800, 1.5, uint32 0, false, [('{LOWER}', '{lower}', @a{{sv}} {{}})])]"
-        )
-    } else {
-        format!("[(0, 0, 1.5, uint32 0, true, [('{LOWER}', '{lower}', @a{{sv}} {{}})])]")
+    let one = |y: i32, is_first: bool, name: &str, mode: &str| {
+        format!("(0, {y}, 1.5, uint32 0, {is_first}, [('{name}', '{mode}', @a{{sv}} {{}})])")
+    };
+    let layout = match (has_main, has_lower) {
+        (true, true) => format!(
+            "[{}, {}]",
+            one(0, true, MAIN, &main),
+            one(800, false, LOWER, &lower)
+        ),
+        (true, false) => format!("[{}]", one(0, true, MAIN, &main)),
+        _ => format!("[{}]", one(0, true, LOWER, &lower)),
     };
     let args = format!("(uint32 {serial}, uint32 1, {layout}, @a{{sv}} {{}})");
     let args = glib::Variant::parse(None, &args).unwrap();
@@ -135,7 +139,7 @@ pub fn sketch(app: &adw::Application) {
     let before = sent(&mouse, &pad, 6.0);
     assert!((before.0 - 68.5).abs() < 0.5, "{before:?}");
     tap_named(&mouse, &pad, "High resolution");
-    tap(&mouse, &pad, "Send");
+    tap(&mouse, &pad, "Copy");
     keep_sent("sent-fine.png");
     tap_named(&mouse, &pad, "High resolution");
 
@@ -167,7 +171,7 @@ pub fn sketch(app: &adw::Application) {
     drag(&mouse, &pad, "w-resize", (250.0, 300.0));
     let left = on(&pad, MAIN);
     assert!(left.width < main.width, "{left:?}");
-    tap(&mouse, &pad, "Send");
+    tap(&mouse, &pad, "Copy");
     tap(&mouse, &pad, "Close");
     wait("closed", || pads(app).is_empty());
     let pad = open_pad(app);
@@ -230,9 +234,9 @@ pub fn lid(app: &adw::Application) {
     on(pad, LOWER);
     draw(&mouse, pad, (300.0, 100.0), (550.0, 100.0));
     assert!(has_other_screen(pad));
-    set_main(false);
+    set_screens(false, true);
     wait("no button", || !has_other_screen(pad));
-    set_main(true);
+    set_screens(true, true);
     wait("button again", || has_other_screen(pad));
     // On the main screen when it goes away: the drawing moves, whole.
     on(pad, LOWER);
@@ -244,11 +248,11 @@ pub fn lid(app: &adw::Application) {
     finger(at, at);
     on(pad, MAIN);
     let count = lines();
-    set_main(false);
+    set_screens(false, true);
     on(pad, LOWER);
     wait("no button", || !has_other_screen(pad));
     assert_eq!(lines(), count);
-    set_main(true);
+    set_screens(true, true);
     wait("button again", || has_other_screen(pad));
 }
 
@@ -288,6 +292,8 @@ pub fn without_extension(app: &adw::Application) {
     wait("on the lower screen", || is_at(LOWER));
     settle();
     for (label, screen) in [("Main screen", MAIN), ("Lower screen", LOWER)] {
+        // Its words change a moment after the pad has come to the other screen.
+        wait(label, || find_button(&pad, label).is_some());
         button(&pad, label).emit_clicked();
         wait(screen, || is_at(screen));
         settle();

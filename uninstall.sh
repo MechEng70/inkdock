@@ -31,8 +31,11 @@ if [ -x "$program" ]; then
   # Never leave a dark screen behind, or shortcuts that do nothing. All of this
   # also works while InkDock is turned off.
   "$program" camera on || echo "If a camera was off, unplug it or restart the computer to get it back."
-  "$program" screen on ||
-    echo "The lower screen could not be switched on. If it is dark, see \"The lower screen is dark\" in the README."
+  # Another computer has none, so there is nothing to say about it.
+  if [ "$(cat /sys/class/dmi/id/board_name 2>/dev/null)" = UX8402VV ] || [ -e /sys/class/backlight/asus_screenpad ]; then
+    "$program" screen on ||
+      echo "The lower screen could not be switched on. If it is dark, see \"Lower screen dark?\" in the README."
+  fi
   # Waits until the monitors are in place, then stops the service.
   "$program" off || true
   "$program" shortcuts remove ||
@@ -104,9 +107,9 @@ for folder in "$state" "${XDG_CONFIG_HOME:-$HOME/.config}/inkdock"; do
   [ ! -d "$folder" ] || stays+=("$folder")
 done
 if [ "${#stays[@]}" != 0 ]; then
-  echo "These folders stay. They hold your old settings, monitor serial numbers and where InkDock's windows were:"
+  echo "These folders stay. They hold your old settings, monitor serial numbers, where InkDock's windows were and your own colors for the sketch pad and Markup:"
   printf '  %s\n' "${stays[@]}"
-  echo "To remove them too, see \"What stays\" in the README."
+  echo "To remove them too, see \"What stays\" in docs/uninstall.md."
 fi
 helper=/usr/local/libexec/inkdock/helper
 policy=/usr/share/polkit-1/actions/org.inkdock.policy

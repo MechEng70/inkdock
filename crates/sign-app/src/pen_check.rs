@@ -51,7 +51,7 @@ impl PenCheck {
         };
         panel.append(&label(
             "Touch here with the tip, then with the other end. Then hold each button on the \
-             pen and touch again. Tap Check pen when you are done.",
+             pen and touch again. Tap More when you are done.",
         ));
         let rows = SIGNALS.map(|_| (label(""), Cell::new(false)));
         for (row, _) in &rows {

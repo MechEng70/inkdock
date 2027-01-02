@@ -14,7 +14,7 @@ import { CAMERA, MICROPHONE, POWER, UNKNOWN } from "./toolbar.js";
 import { UPDATED } from "./version.js";
 
 const NO_TOOLBAR =
-  "There is no toolbar, because InkDock does not find the lower screen.";
+  "There is no toolbar, because InkDock does not find the lower screen. In Settings you can put it on the main screen.";
 const OFF_ICONS = {
   camera: "camera-disabled-symbolic",
   microphone: "microphone-disabled-symbolic",
@@ -34,7 +34,7 @@ function makeText(text = "") {
 }
 
 export class Indicator {
-  // `actions`: opened, sign, sketch, numberPad, toolbar, camera(on),
+  // `actions`: opened, sign, sketch, numberPad, markup, toolbar, camera(on),
   // microphone(on), power(on), brightness(percent), restart, onOff, settings
   // and about.
   constructor(folder, version, actions) {
@@ -64,8 +64,11 @@ export class Indicator {
     this._status = makeText();
     menu.addMenuItem(this._status);
     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-    menu.addAction("Add Visual Signature", actions.sign);
+    menu.addAction("PDF", actions.sign);
     menu.addAction("Sketch", actions.sketch);
+    this._markup = menu.addAction("", actions.markup);
+    this._noMarkup = makeText();
+    menu.addMenuItem(this._noMarkup);
     this._pad = menu.addAction("", actions.numberPad);
     this._toolbar = menu.addAction("", actions.toolbar);
     this._noToolbar = makeText(NO_TOOLBAR);
@@ -99,9 +102,9 @@ export class Indicator {
         style_class: "popup-menu-icon",
       }),
     );
+    this._light = item;
     this._slider = new Slider(0);
     this._slider.name = "inkdock-menu-brightness";
-    this._slider.accessible_name = "Lower screen brightness";
     this._slider.connect("drag-begin", () => {
       this._isDragging = true;
     });
@@ -120,7 +123,9 @@ export class Indicator {
   }
 
   // `health` is what health.js made of it. `power` and `reason`, why it can't be
-  // switched, are known without the service too. `busy` as for the toolbar.
+  // switched, are known without the service too. `isAlone` means that there is no
+  // lower screen, so the brightness is that of the main one. `busy` and `light`
+  // as for the toolbar.
   update(
     health,
     {
@@ -129,8 +134,11 @@ export class Indicator {
       power,
       reason,
       isScreenMissing,
+      isAlone,
+      light,
       state,
       hasPad,
+      markup,
       isUpdated,
       busy,
     },
@@ -146,6 +154,10 @@ export class Indicator {
     this._status.label.text = health.text;
     this.button.accessible_name = `InkDock. ${health.text}`;
     this._pad.label.text = hasPad ? "Hide number pad" : "Show number pad";
+    this._markup.label.text = markup.isOn ? "End Markup" : "Start Markup";
+    this._markup.visible = !markup.problem;
+    this._noMarkup.label.text = markup.problem;
+    this._noMarkup.visible = Boolean(markup.problem);
     this._toolbar.label.text = hasToolbar ? "Hide toolbar" : "Show toolbar";
     this._toolbar.setSensitive(!isTurnedOff);
     this._toolbar.visible = !isScreenMissing;
@@ -165,15 +177,22 @@ export class Indicator {
     const [icon, text] = POWER[power] ?? UNKNOWN;
     const known = [icon, text, power in POWER ? "is-known" : ""];
     show(this._power, known, power, busy.get("power"));
-    this._power.visible = reason === "";
+    this._power.visible = !isAlone && reason === "";
     this._reason.visible = reason !== "";
     this._reason.label.text = reason;
-    const canDim = state?.power === "on";
-    this._slider.reactive = canDim;
-    this._slider.opacity = canDim ? 255 : 100;
-    if (state && !this._isDragging && !busy.has("brightness")) {
+    this._light.visible = light.isThere;
+    this._slider.accessible_name = isAlone
+      ? "Brightness"
+      : "Lower screen brightness";
+    this._slider.reactive = light.canDim;
+    this._slider.opacity = light.canDim ? 255 : 100;
+    if (
+      light.percent !== null &&
+      !this._isDragging &&
+      !busy.has("brightness")
+    ) {
       this._isUpdating = true;
-      this._slider.value = state.brightness / 100;
+      this._slider.value = light.percent / 100;
       this._isUpdating = false;
     }
     this._onOff.label.text = isTurnedOff

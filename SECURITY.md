@@ -33,7 +33,7 @@ This is a spare-time project. There is no promised reply time, fix time or rewar
 - The root helper, its polkit policy and the udev rule, for example any way to make them do more than switch the lower screen and USB cameras.
 - `install.sh` and `uninstall.sh`, including the root commands they print.
 - "Off" shown while a camera or microphone can still be used by your programs, beyond the limits below.
-- The signing app: a crafted PDF that runs code, writes where it should not, or changes or replaces the original file.
+- The PDF window: a crafted PDF that runs code, writes where it should not, or changes or replaces the original file.
 - Signature or sketch data ending up in a file, log, clipboard history or memory dump without you asking.
 - The D-Bus service and the GNOME extension, for example another user or a sandboxed app controlling them.
 
@@ -55,7 +55,7 @@ You do not need to report these.
 - Before you run the sudo commands that `install.sh` prints, a harmful program running as you could swap the files they copy. Root would then own the swapped file.
 - InkDock is a convenient switch, not protection against harmful software. A program running as you can also stop InkDock and show a false "Off".
 - PDFs are opened without a sandbox, with the rights of the user. A bad PDF can freeze or close the app.
-- A sent sketch stays on the clipboard.
+- A copied sketch stays on the clipboard.
 - The helper does not check whether the ASUS screen driver is the one that comes with the kernel.
 - After a crash, the system journal can hold the path of the open PDF. Check crash reports before you share them.
 

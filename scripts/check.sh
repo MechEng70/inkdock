@@ -3,12 +3,52 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Runs the whole quality gate with a memory limit, see limited.sh. Small checks
-# run side by side, the private GNOME sessions one at a time.
+# run side by side, the private GNOME sessions one at a time. The tests of the
+# toolbar, of the app's windows and of Markup come last and take turns of their
+# own, because all of it does not fit into the time limited.sh allows for a run.
 # Usage: scripts/check.sh            everything
 #        scripts/check.sh --offline  skip the checks that need the network
 set -u
 cd "$(dirname "$0")/.." || exit 1
-[ "${INKDOCK_LIMITED:-}" = 1 ] || exec scripts/limited.sh "$PWD/scripts/check.sh" "$@"
+
+# What failed, wherever it is in a long log, and then the end of it.
+show() {
+  {
+    grep -E 'FAIL|: (status|failed)|panicked' "$1" | head -20
+    echo "..."
+    tail -60 "$1"
+  } | sed 's/^/      /'
+}
+
+if [ "${INKDOCK_LIMITED:-}" != 1 ]; then
+  scripts/limited.sh "$PWD/scripts/check.sh" "$@" || {
+    echo "Stopped here. The tests on private desktops did not run."
+    exit 1
+  }
+  log=$(mktemp)
+  trap 'rm -f "$log"' EXIT
+  failed=0
+  # Each of them builds its own.
+  unset INKDOCK_PROGRAMS
+  for t in toolbar.sh ui.sh draw.sh; do
+    # Another check may have taken its turn in between.
+    while
+      "tests/$t" >"$log" 2>&1
+      status=$?
+      grep -q "^InkDock's checks are already running" "$log"
+    do
+      sleep 5
+    done
+    if [ "$status" = 0 ]; then
+      echo "ok    $t"
+    else
+      echo "FAIL  $t"
+      show "$log"
+      failed=1
+    fi
+  done
+  exit "$failed"
+fi
 
 offline=0
 [ "${1:-}" = "--offline" ] && offline=1
@@ -40,10 +80,10 @@ start() {
 # out-of-memory event.
 # shellcheck disable=SC2329 # start runs it by its name.
 limits_are_set() {
-  local wanted="8589934592 1073741824 1 4 4" got
-  got="$(cat "$group"/memory.{max,swap.max,oom.group} | xargs) ${CARGO_BUILD_JOBS:-} ${RUST_TEST_THREADS:-}"
+  local wanted="8589934592 1073741824 1 4 4 $(($(nproc --all) * 75000))" got
+  got="$(cat "$group"/memory.{max,swap.max,oom.group} | xargs) ${CARGO_BUILD_JOBS:-} ${RUST_TEST_THREADS:-} $(cut -d" " -f1 "$group/cpu.max")"
   [ "$got" = "$wanted" ] || {
-    echo "memory, swap, kill together, build jobs, test threads: wanted $wanted, got $got"
+    echo "memory, swap, kill together, build jobs, test threads, processor: wanted $wanted, got $got"
     return 1
   }
 }
@@ -78,7 +118,7 @@ if command -v shellcheck >/dev/null; then
 fi
 for t in tests/*.sh; do
   case $t in
-  */toolbar.sh | */ui.sh) ;;
+  */toolbar.sh | */ui.sh | */draw.sh) ;; # Later, each in its own turn.
   *) start "$(basename "$t")" bash "$t" ;;
   esac
 done
@@ -94,10 +134,6 @@ if [ "$offline" = 0 ]; then
   start snyk-code snyk code test --severity-threshold=high "${snyk_org[@]}"
 fi
 
-for t in toolbar.sh ui.sh; do
-  start "$t" bash "tests/$t"
-  wait "${pids[-1]}"
-done
 
 failed=0
 for i in "${!pids[@]}"; do
@@ -105,7 +141,7 @@ for i in "${!pids[@]}"; do
     echo "ok    ${names[$i]}"
   else
     echo "FAIL  ${names[$i]}"
-    sed 's/^/      /' "$logs/${names[$i]}" | tail -60
+    show "$logs/${names[$i]}"
     failed=1
   fi
 done

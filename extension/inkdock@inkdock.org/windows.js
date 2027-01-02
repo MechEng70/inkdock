@@ -7,7 +7,7 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
-import { overlap } from "./geometry.js";
+import { leftOver, overlap } from "./geometry.js";
 
 const NAME = "org.inkdock.Windows";
 const PATH = "/org/inkdock/Windows";
@@ -49,11 +49,13 @@ const monitors = () => global.backend.get_monitor_manager();
 
 // Dash to Dock and its copies cover windows without reserving space.
 const DOCKS = ["dashtodockContainer"];
+const SETTLED = 100; // Milliseconds. A dock slides in many small steps.
+
+export const dockActors = () =>
+  Main.uiGroup.get_children().filter((actor) => DOCKS.includes(actor.name));
 
 const docks = () =>
-  Main.uiGroup
-    .get_children()
-    .filter((actor) => DOCKS.includes(actor.name))
+  dockActors()
     .map((actor) => {
       const [x, y] = actor.get_transformed_position();
       const [width, height] = actor.get_transformed_size();
@@ -61,22 +63,107 @@ const docks = () =>
     })
     .filter((d) => d.width > 0 && d.height > 0);
 
-// The part of a screen without the top bar and docks.
-export function roomOn(index) {
-  const screen = global.display.get_monitor_geometry(index);
-  const free = Main.layoutManager.getWorkAreaForMonitor(index);
-  let [left, right] = [screen.x, screen.x + screen.width];
-  let [top, bottom] = [free.y, free.y + free.height];
+// Runs `sync` when a dock or a panel has appeared, gone or changed its size. If it
+// gives false it is run again a moment later. Gives back what stops that.
+export function watchRoom(sync) {
+  const owner = {};
+  let timer = 0;
+  const later = () => {
+    if (timer) GLib.source_remove(timer);
+    timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLED, () => {
+      if (sync() === false) return GLib.SOURCE_CONTINUE;
+      timer = 0;
+      return GLib.SOURCE_REMOVE;
+    });
+  };
+  const follow = () => {
+    for (const dock of dockActors()) {
+      dock.disconnectObject(owner);
+      dock.connectObject("notify::allocation", later, owner);
+    }
+    later();
+  };
+  Main.uiGroup.connectObject(
+    "child-added",
+    follow,
+    "child-removed",
+    later,
+    owner,
+  );
+  global.display.connectObject("workareas-changed", later, owner);
+  follow();
+  return () => {
+    for (const dock of dockActors()) dock.disconnectObject(owner);
+    Main.uiGroup.disconnectObject(owner);
+    global.display.disconnectObject(owner);
+    if (timer) GLib.source_remove(timer);
+    timer = 0;
+  };
+}
+
+// What everybody but `own` leaves free. GNOME only says it for all together.
+function freeWithout(own, screen) {
+  const parts = Main.layoutManager._trackedActors
+    .filter(({ actor, affectsStruts }) => affectsStruts && actor !== own)
+    .map(({ actor }) => {
+      const [x, y] = actor.get_transformed_position();
+      const [width, height] = actor.get_transformed_size();
+      return { x, y, width, height };
+    });
+  return leftOver(screen, parts);
+}
+
+// How far docks reach into a screen from each edge.
+function underDocks(screen) {
+  const at = { left: 0, top: 0, right: 0, bottom: 0 };
+  const [endX, endY] = [screen.x + screen.width, screen.y + screen.height];
   for (const dock of docks().filter((d) => overlap(d, screen))) {
     if (dock.width >= dock.height) {
       if (dock.y > screen.y + screen.height / 2)
-        bottom = Math.min(bottom, Math.floor(dock.y));
-      else top = Math.max(top, Math.ceil(dock.y + dock.height));
+        at.bottom = Math.max(at.bottom, endY - Math.floor(dock.y));
+      else
+        at.top = Math.max(at.top, Math.ceil(dock.y + dock.height) - screen.y);
     } else if (dock.x > screen.x + screen.width / 2)
-      right = Math.min(right, Math.floor(dock.x));
-    else left = Math.max(left, Math.ceil(dock.x + dock.width));
+      at.right = Math.max(at.right, endX - Math.floor(dock.x));
+    else at.left = Math.max(at.left, Math.ceil(dock.x + dock.width) - screen.x);
   }
+  return at;
+}
+
+function without(free, screen, docked) {
+  const left = Math.max(free.x, screen.x + docked.left);
+  const top = Math.max(free.y, screen.y + docked.top);
+  const right = Math.min(
+    free.x + free.width,
+    screen.x + screen.width - docked.right,
+  );
+  const bottom = Math.min(
+    free.y + free.height,
+    screen.y + screen.height - docked.bottom,
+  );
   return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+// The part of a screen without the top bar and docks.
+export function roomOn(index) {
+  const screen = global.display.get_monitor_geometry(index);
+  // Named one by one: GNOME's rectangles can't be copied with three dots.
+  const { x, width } = screen;
+  const { y, height } = Main.layoutManager.getWorkAreaForMonitor(index);
+  return without({ x, y, width, height }, screen, underDocks(screen));
+}
+
+// The same for the toolbar. Its own space, that of `own`, does not count, or it
+// would push itself away. `most` is an object that remembers the largest docks, for
+// a toolbar that is always there: it must not move, and windows with it, each time
+// a dock hides or comes back.
+export function roomFor(own, index, most = {}) {
+  const screen = global.display.get_monitor_geometry(index);
+  const now = underDocks(screen);
+  const isAnyThere = dockActors().length > 0;
+  for (const edge of Object.keys(now))
+    most[edge] = Math.max(now[edge], isAnyThere ? (most[edge] ?? 0) : 0);
+  return without(freeWithout(own, screen), screen, most);
 }
 
 // Moved up or down until it is clear of a dock, and smaller only if it has to be.
@@ -105,19 +192,18 @@ function cut(rect, place, index) {
     bottom = Math.min(bottom, room.y + room.height);
   }
   if (place && overlap(rect, place.bar)) {
-    const { bar, screen } = place;
-    if (bar.x === screen.x) left = Math.max(left, bar.x + bar.width);
-    else right = Math.min(right, bar.x);
+    const { bar, isRight } = place;
+    if (isRight) right = Math.min(right, bar.x);
+    else left = Math.max(left, bar.x + bar.width);
   }
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 // The nearest place beside the bar, on the bar's own screen.
-function beside(rect, { bar, screen }) {
+function beside(rect, { bar, screen, isRight }) {
   if (!overlap(rect, bar)) return rect;
-  const isLeft = bar.x === screen.x;
-  const left = isLeft ? bar.x + bar.width : screen.x;
-  const right = isLeft ? screen.x + screen.width : bar.x;
+  const left = isRight ? screen.x : bar.x + bar.width;
+  const right = isRight ? bar.x : screen.x + screen.width;
   const width = Math.min(rect.width, right - left);
   const x = Math.min(Math.max(rect.x, left), right - width);
   return { x, y: rect.y, width, height: rect.height };

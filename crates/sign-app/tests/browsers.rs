@@ -53,6 +53,8 @@ fn with_l(bytes: &[u8], target: Rect, flatten: bool) -> Vec<u8> {
                 .collect(),
         ],
         to_page: ink_to_page(bounds, target, &page),
+        color: pdf_ink::INK,
+        darkens: false,
     }];
     let fields = covered_fields(bytes, None, &marks).unwrap();
     assert!(
@@ -94,6 +96,25 @@ fn cases() -> Vec<Case> {
         case(
             "signature-field-kept",
             with_l(&form, spot(200.0, 640.0), false),
+            false,
+        ),
+        // Across the lower edge of a cloud that another program drew.
+        case(
+            "cloud",
+            with_l(
+                &test_pdfs::drawing_notes(0, true),
+                spot(100.0, 335.0),
+                false,
+            ),
+            false,
+        ),
+        case(
+            "cloud-without-look",
+            with_l(
+                &test_pdfs::drawing_notes(0, false),
+                spot(100.0, 335.0),
+                false,
+            ),
             false,
         ),
     ]

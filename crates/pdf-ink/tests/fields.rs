@@ -312,6 +312,14 @@ fn refuses_when_it_is_not_certain() {
             },
         ),
         ("messy page", Blocked::Page, FormParts { content: "q", ..d }),
+        (
+            "cut-off page",
+            Blocked::Page,
+            FormParts {
+                content: "(abc",
+                ..d
+            },
+        ),
     ];
     for (what, why, parts) in cases {
         let bytes = busy_form(&parts);

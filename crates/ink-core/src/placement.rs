@@ -32,6 +32,22 @@ pub struct Matrix {
 }
 
 impl Matrix {
+    /// Changes nothing.
+    pub const SAME: Self = Self {
+        a: 1.0,
+        b: 0.0,
+        c: 0.0,
+        d: 1.0,
+        e: 0.0,
+        f: 0.0,
+    };
+
+    /// How many times longer a length gets, on average over all directions.
+    #[must_use]
+    pub fn scale(&self) -> f64 {
+        (self.a * self.d - self.b * self.c).abs().sqrt()
+    }
+
     #[must_use]
     pub fn apply(&self, p: Point) -> Point {
         Point::new(
@@ -461,6 +477,20 @@ mod tests {
                     near(g.view_to_page().then(&g.page_to_view()).apply(p), p);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn lengths_change_with_the_unit_only() {
+        assert_eq!(Matrix::SAME.scale(), 1.0);
+        assert_eq!(
+            Matrix::SAME.apply(Point::new(3.0, 4.0)),
+            Point::new(3.0, 4.0)
+        );
+        for rotate in [0, 90, 180, 270] {
+            let g = PageGeometry::new(rect(5.0, 7.0, 205.0, 307.0), None, rotate, 2.5).unwrap();
+            assert!((g.page_to_view().scale() - 2.5).abs() < 1e-12);
+            assert!((g.view_to_page().scale() - 0.4).abs() < 1e-12);
         }
     }
 

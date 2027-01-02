@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MechEng70
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Placing signatures and drawing on the pages of one document. Several viewers
+//! Placing signatures, and writing on the pages of one document. Several viewers
 //! can show the same document, for example one on each screen.
 
 use std::{
@@ -11,26 +11,23 @@ use std::{
 
 use gtk::{cairo, glib, prelude::*};
 use ink_core::{
-    PenStyle, Point, Rect, Stroke,
+    Point, Rect, Stroke,
     erase::steps,
     placement::{Corner, PT_PER_MM, PageGeometry, Target},
+    sketch::{Color, Pen},
 };
-use pdf_ink::Mark;
+use pdf_ink::{HIGHLIGHTER_STRENGTH, Mark};
 
 use crate::{
-    marks::{Hit, Item, Kind, Marks},
+    marks::{Hit, Item, Marks},
     page_view::PageView,
     palm::PalmGuard,
+    pdf_tools::{Tool, Tools},
     pen::{self, PenControllers, PenEvent, Phase},
-    signing_box::{Signature, fill},
+    signing_box::{Signature, add_shapes},
     viewer::Viewer,
 };
 
-/// Line width when writing on the page.
-const PAGE_STYLE: PenStyle = PenStyle {
-    min_width: 0.3 * PT_PER_MM,
-    max_width: 1.2 * PT_PER_MM,
-};
 const ERASER_RADIUS: f64 = 1.5 * PT_PER_MM;
 /// How far from a corner a press still counts, in pixels.
 const CORNER_REACH: f64 = 24.0;
@@ -47,8 +44,24 @@ pub enum Mode {
     Place,
     /// The signing box is open.
     Sign,
-    Draw,
+    /// The pen or the highlighter.
+    Draw(Tool),
     Erase,
+}
+
+impl Mode {
+    /// The pen does something on the page.
+    const fn is_writing(self) -> bool {
+        matches!(self, Self::Draw(_) | Self::Erase)
+    }
+}
+
+/// A line while it is drawn.
+struct Live {
+    page: usize,
+    stroke: Stroke,
+    pen: Pen,
+    darkens: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -68,21 +81,42 @@ struct Drag {
 
 type Callback = Box<dyn Fn()>;
 
-#[derive(Default)]
 struct Inner {
     marks: RefCell<Marks>,
     mode: Cell<Mode>,
     pages: RefCell<Vec<Option<Page>>>,
     views: RefCell<Vec<View>>,
     guard: Rc<PalmGuard>,
+    tools: Rc<Tools>,
     preview: Cell<Option<(usize, Rect)>>,
     drag: Cell<Option<Drag>>,
-    live: RefCell<Option<(usize, Stroke)>>,
+    live: RefCell<Option<Live>>,
     erased: Cell<bool>,
     eraser_at: Cell<Option<Point>>,
     target: Cell<Option<(usize, Target)>>,
     changed: RefCell<Option<Callback>>,
     placed: RefCell<Option<Callback>>,
+}
+
+impl Default for Inner {
+    fn default() -> Self {
+        Self {
+            marks: RefCell::default(),
+            mode: Cell::default(),
+            pages: RefCell::default(),
+            views: RefCell::default(),
+            guard: Rc::new(PalmGuard::quick()),
+            tools: Rc::default(),
+            preview: Cell::default(),
+            drag: Cell::default(),
+            live: RefCell::default(),
+            erased: Cell::default(),
+            eraser_at: Cell::default(),
+            target: Cell::default(),
+            changed: RefCell::default(),
+            placed: RefCell::default(),
+        }
+    }
 }
 
 struct View {
@@ -149,11 +183,12 @@ impl Editor {
         self.0.apply_mode();
     }
 
-    pub fn detach(&self, viewer: &Viewer) {
-        self.0
-            .views
-            .borrow_mut()
-            .retain(|v| v.viewer.widget() != viewer.widget());
+    pub fn guard(&self) -> &Rc<PalmGuard> {
+        &self.0.guard
+    }
+
+    pub fn tools(&self) -> &Rc<Tools> {
+        &self.0.tools
     }
 
     pub fn mode(&self) -> Mode {
@@ -200,16 +235,41 @@ impl Editor {
         done
     }
 
-    pub fn undo(&self) {
+    fn change(&self, run: impl FnOnce(&mut Marks)) {
         self.0.drag.set(None);
-        self.0.marks.borrow_mut().undo();
+        // The pen can still be down.
+        self.0.live.replace(None);
+        self.0.erased.set(false);
+        run(&mut self.0.marks.borrow_mut());
         self.0.notify();
     }
 
+    pub fn undo(&self) {
+        self.change(Marks::undo);
+    }
+
+    pub fn redo(&self) {
+        self.change(Marks::redo);
+    }
+
     pub fn delete_selected(&self) {
-        self.0.drag.set(None);
-        self.0.marks.borrow_mut().delete_selected();
-        self.0.notify();
+        self.change(Marks::delete_selected);
+    }
+
+    pub fn clear_page(&self, page: usize) {
+        self.change(|m| m.clear_page(page));
+    }
+
+    pub fn has_page(&self, page: usize) -> bool {
+        self.0.marks.borrow().has_page(page)
+    }
+
+    pub fn can_redo(&self) -> bool {
+        self.0.marks.borrow().can_redo()
+    }
+
+    pub fn has_signature(&self) -> bool {
+        self.0.marks.borrow().has_signature()
     }
 
     pub fn can_undo(&self) -> bool {
@@ -229,6 +289,8 @@ impl Editor {
     }
 
     pub fn mark_saved(&self) {
+        // The eraser can still be down. What it takes from now on is not saved.
+        self.0.erased.set(false);
         self.0.marks.borrow_mut().mark_saved();
         self.0.notify();
     }
@@ -284,8 +346,7 @@ fn block_palm_scrolling(viewer: &Viewer, inner: &Rc<Inner>) {
     let weak = Rc::downgrade(inner);
     touch.connect_drag_begin(move |g, _, _| {
         let palm = weak.upgrade().is_some_and(|i| {
-            matches!(i.mode.get(), Mode::Draw | Mode::Erase)
-                && i.guard.pen_active(glib::monotonic_time())
+            i.mode.get().is_writing() && i.guard.pen_active(glib::monotonic_time())
         });
         g.set_state(if palm {
             gtk::EventSequenceState::Claimed
@@ -320,7 +381,7 @@ impl Inner {
 
     fn apply_mode(&self) {
         let mode = self.mode.get();
-        let drawing = matches!(mode, Mode::Draw | Mode::Erase);
+        let drawing = mode.is_writing();
         for view in self.views.borrow().iter() {
             view.pens.iter().for_each(|p| p.set_enabled(drawing));
             for drag in &view.drags {
@@ -437,26 +498,33 @@ impl Inner {
             self.erase(index, per_pixel, event);
             return;
         }
-        if event.phase == Phase::Down {
-            self.live.replace(Some((index, Stroke::new())));
+        if event.phase == Phase::Down
+            && let Mode::Draw(tool) = self.mode.get()
+        {
+            self.live.replace(Some(Live {
+                page: index,
+                stroke: Stroke::new(),
+                pen: self.tools.pen(tool),
+                darkens: tool == Tool::Highlighter,
+            }));
         }
         {
             let mut live = self.live.borrow_mut();
-            let Some((_, stroke)) = live.as_mut().filter(|(i, _)| *i == index) else {
+            let Some(live) = live.as_mut().filter(|l| l.page == index) else {
                 return;
             };
             for s in event.samples {
                 let mut s = *s;
                 s.x *= per_pixel;
                 s.y *= per_pixel;
-                stroke.push(s);
+                live.stroke.push(s);
             }
         }
         if matches!(event.phase, Phase::Up | Phase::Cancel) {
-            if let Some((_, stroke)) = self.live.take() {
+            if let Some(l) = self.live.take() {
                 self.marks
                     .borrow_mut()
-                    .add_stroke(index, stroke, &PAGE_STYLE);
+                    .add_line(index, &l.stroke, &l.pen, l.darkens);
             }
             self.notify();
         } else {
@@ -485,7 +553,7 @@ impl Inner {
             }
         }
         drop(marks);
-        if event.phase == Phase::Up {
+        if matches!(event.phase, Phase::Up | Phase::Cancel) {
             self.notify();
         } else {
             self.redraw(index);
@@ -499,17 +567,40 @@ impl Inner {
         cr.scale(1.0 / page.ratio, 1.0 / page.ratio);
         let pixel = page.ratio / scale;
         let marks = self.marks.borrow();
-        for (i, item) in marks.items().iter().enumerate() {
-            if item.page == index {
-                paint_item(cr, item)?;
-                if marks.selected() == Some(i) && item.kind == Kind::Signature {
-                    paint_frame(cr, &item.rect, pixel)?;
-                }
+        let live = self.live.borrow();
+        let live = live.as_ref().filter(|l| l.page == index);
+        let layers = marks.layers(index);
+        // The same order and the same look as in the saved file. To darken the
+        // page instead, these need a layer of their own in page_view.rs.
+        let mut new = live.filter(|l| l.darkens);
+        for (color, items) in &layers.highlights {
+            add_items(cr, items);
+            if let Some(l) = new.take_if(|l| l.pen.color == *color) {
+                add_shapes(cr, &l.stroke.outline(&l.pen.style));
+            }
+            fill_in(cr, *color, HIGHLIGHTER_STRENGTH)?;
+        }
+        if let Some(l) = new {
+            add_shapes(cr, &l.stroke.outline(&l.pen.style));
+            fill_in(cr, l.pen.color, HIGHLIGHTER_STRENGTH)?;
+        }
+        for (color, items) in &layers.pen {
+            // One by one is faster than all at once, and looks the same.
+            for item in items {
+                add_shapes(cr, &item.shapes);
+                fill_in(cr, *color, 1.0)?;
             }
         }
-        if let Some((_, stroke)) = self.live.borrow().as_ref().filter(|(i, _)| *i == index) {
-            ink_colour(cr);
-            fill(cr, &stroke.outline(&PAGE_STYLE))?;
+        if let Some(l) = live.filter(|l| !l.darkens) {
+            add_shapes(cr, &l.stroke.outline(&l.pen.style));
+            fill_in(cr, l.pen.color, 1.0)?;
+        }
+        let selected = marks.selected().map(|i| &marks.items()[i]);
+        for item in layers.signatures {
+            paint_signature(cr, item)?;
+            if selected.is_some_and(|s| std::ptr::eq(s, item)) {
+                paint_frame(cr, &item.rect, pixel)?;
+            }
         }
         if let Some((_, r)) = self.preview.get().filter(|(i, _)| *i == index) {
             accent(cr);
@@ -522,15 +613,22 @@ impl Inner {
     }
 }
 
-fn ink_colour(cr: &cairo::Context) {
-    cr.set_source_rgb(0.04, 0.04, 0.16);
+fn add_items(cr: &cairo::Context, items: &[&Item]) {
+    items.iter().for_each(|i| add_shapes(cr, &i.shapes));
+}
+
+fn fill_in(cr: &cairo::Context, color: Color, strength: f64) -> Result<(), cairo::Error> {
+    let Color(r, g, b) = color;
+    let part = |v: u8| f64::from(v) / 255.0;
+    cr.set_source_rgba(part(r), part(g), part(b), strength);
+    cr.fill()
 }
 
 fn accent(cr: &cairo::Context) {
     cr.set_source_rgb(0.11, 0.44, 0.85);
 }
 
-fn paint_item(cr: &cairo::Context, item: &Item) -> Result<(), cairo::Error> {
+fn paint_signature(cr: &cairo::Context, item: &Item) -> Result<(), cairo::Error> {
     cr.save()?;
     cr.translate(item.rect.x0, item.rect.y0);
     cr.scale(
@@ -538,8 +636,8 @@ fn paint_item(cr: &cairo::Context, item: &Item) -> Result<(), cairo::Error> {
         item.rect.height() / item.bounds.height(),
     );
     cr.translate(-item.bounds.x0, -item.bounds.y0);
-    ink_colour(cr);
-    fill(cr, &item.shapes)?;
+    add_shapes(cr, &item.shapes);
+    fill_in(cr, pdf_ink::INK, 1.0)?;
     cr.restore()
 }
 

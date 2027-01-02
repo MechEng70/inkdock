@@ -8,12 +8,92 @@
       </choices>
       <default>"left"</default>
       <summary>Toolbar side</summary>
-      <description>Edge of the lower screen where the toolbar is.</description>
+      <description>Edge of the screen where the toolbar is.</description>
+    </key>
+    <key name="toolbar-screen" type="s">
+      <choices>
+        <choice value="lower"/>
+        <choice value="main"/>
+      </choices>
+      <default>"lower"</default>
+      <summary>Toolbar on</summary>
+      <description>The screen with the toolbar. On a computer without a known lower screen it is always the main one.</description>
+    </key>
+    <key name="theme" type="s">
+      <choices>
+        <choice value="glass-dark"/>
+        <choice value="dark"/>
+        <choice value="light"/>
+        <choice value="raised-dark"/>
+        <choice value="raised-light"/>
+        <choice value="outline"/>
+        <choice value="custom"/>
+      </choices>
+      <default>"glass-dark"</default>
+      <summary>Theme</summary>
+      <description>Look of the toolbar and the number pad. While GNOME's high contrast is on, that comes first.</description>
+    </key>
+    <key name="custom-start" type="s">
+      <choices>
+        <choice value="dark"/>
+        <choice value="light"/>
+        <choice value="raised-dark"/>
+        <choice value="raised-light"/>
+        <choice value="glass-dark"/>
+        <choice value="outline"/>
+      </choices>
+      <default>"dark"</default>
+      <summary>Start from</summary>
+      <description>The theme that Custom started from. Reset goes back to it. "outline" is an old value and counts as "glass-dark".</description>
+    </key>
+    <key name="custom-background" type="s">
+      <default>"#1c1c1f"</default>
+      <summary>Background color</summary>
+      <description>Only for Custom. A # and six digits, 0 to 9 and a to f. Anything else counts as the default.</description>
+    </key>
+    <key name="custom-button" type="s">
+      <default>"#38383d"</default>
+      <summary>Button color</summary>
+      <description>Only for Custom. A # and six digits, 0 to 9 and a to f. Anything else counts as the default.</description>
+    </key>
+    <key name="custom-height" type="s">
+      <choices>
+        <choice value="flat"/>
+        <choice value="low"/>
+        <choice value="medium"/>
+        <choice value="high"/>
+      </choices>
+      <default>"flat"</default>
+      <summary>Height</summary>
+      <description>Only for Custom. How far the buttons stand out.</description>
+    </key>
+    <key name="custom-roundness" type="s">
+      <choices>
+        <choice value="square"/>
+        <choice value="slight"/>
+        <choice value="round"/>
+        <choice value="very"/>
+      </choices>
+      <default>"round"</default>
+      <summary>Roundness</summary>
+      <description>Only for Custom. The corners of the buttons.</description>
+    </key>
+    <key name="custom-transparency" type="s">
+      <choices>
+        <choice value="solid"/>
+        <choice value="slight"/>
+        <choice value="very"/>
+        <choice value="complete"/>
+        <choice value="outline"/>
+      </choices>
+      <default>"solid"</default>
+      <summary>Background transparency</summary>
+      <description>Only for Custom. How much shows through the background of the toolbar and the number pad. With "complete" there is no background, only the buttons. They are always solid. "outline" is an old value and counts as "very".</description>
     </key>
     <key name="show-toolbar" type="b">
       <default>true</default>
       <summary>Show the toolbar</summary>
-      <description>Whether the toolbar is on the lower screen.</description>
+      <description>Whether there is a toolbar.</description>
     </key>
     <key name="open-about" type="b">
       <default>false</default>
@@ -23,22 +103,138 @@
     <key name="auto-hide" type="b">
       <default>false</default>
       <summary>Auto-hide toolbar</summary>
-      <description>Whether the toolbar slides away while it is not used.</description>
+      <description>Whether the toolbar on the lower screen slides away while it is not used.</description>
+    </key>
+    <key name="auto-hide-main" type="b">
+      <default>true</default>
+      <summary>Auto-hide toolbar on the main screen</summary>
+      <description>The same for the main screen, where it would take space from the windows.</description>
     </key>
     <key name="hidden-buttons" type="as">
       <default>[]</default>
       <summary>Hidden toolbar buttons</summary>
       <description>Names from buttons.js that the toolbar leaves out.</description>
     </key>
+    <key name="chosen-buttons" type="as">
+      <default>[]</default>
+      <summary>Chosen new toolbar buttons</summary>
+      <description>Names of buttons that are off until they are chosen, see buttons.js.</description>
+    </key>
+    <key name="button-places" type="a{si}">
+      <default>{}</default>
+      <summary>Places of the toolbar buttons</summary>
+      <description>Names from buttons.js with their place, 0 to 11 from the top left, two in a row. Empty as long as nobody has moved a button.</description>
+    </key>
+    <key name="markup-color" type="s">
+      <choices>
+        <choice value="red"/>
+        <choice value="blue"/>
+        <choice value="green"/>
+        <choice value="black"/>
+        <choice value="white"/>
+        <choice value="yellow"/>
+      </choices>
+      <default>"red"</default>
+      <summary>Starting color of Markup</summary>
+      <description>What it starts with. Names from inks.js.</description>
+    </key>
+    <key name="markup-width" type="s">
+      <choices>
+        <choice value="thin"/>
+        <choice value="medium"/>
+        <choice value="thick"/>
+      </choices>
+      <default>"thin"</default>
+      <summary>Starting width of Markup</summary>
+      <description>What it starts with. Names from inks.js.</description>
+    </key>
+    <key name="markup-ask" type="b">
+      <default>true</default>
+      <summary>Markup: always ask for the screen</summary>
+      <description>Only with another screen connected. If off, Markup starts on the one that was chosen last.</description>
+    </key>
+    <key name="markup-screen" type="s">
+      <default>""</default>
+      <summary>Last screen of Markup</summary>
+      <description>"main", or the plug, maker, model and serial number of another screen.</description>
+    </key>
+    <key name="sketch-color" type="s">
+      <choices>
+        <choice value="black"/>
+        <choice value="blue"/>
+        <choice value="red"/>
+        <choice value="green"/>
+      </choices>
+      <default>"black"</default>
+      <summary>Starting color of the sketch pad</summary>
+      <description>What it starts with. Names from inks.js.</description>
+    </key>
+    <key name="sketch-width" type="s">
+      <choices>
+        <choice value="thin"/>
+        <choice value="medium"/>
+        <choice value="thick"/>
+      </choices>
+      <default>"medium"</default>
+      <summary>Starting width of the sketch pad</summary>
+      <description>What it starts with. Names from inks.js.</description>
+    </key>
+    <key name="pdf-color" type="s">
+      <choices>
+        <choice value="red"/>
+        <choice value="blue"/>
+        <choice value="green"/>
+        <choice value="black"/>
+        <choice value="white"/>
+        <choice value="yellow"/>
+      </choices>
+      <default>"red"</default>
+      <summary>Starting color of the pen in PDFs</summary>
+      <description>What it starts with. Names from inks.js.</description>
+    </key>
+    <key name="pdf-width" type="s">
+      <choices>
+        <choice value="thin"/>
+        <choice value="medium"/>
+        <choice value="thick"/>
+      </choices>
+      <default>"thin"</default>
+      <summary>Starting width of the pen in PDFs</summary>
+      <description>What it starts with. Names from inks.js.</description>
+    </key>
     <key name="show-icon" type="b">
       <default>true</default>
       <summary>Show the icon in the top bar</summary>
       <description>To get a hidden icon back, right-click InkDock in the app grid and choose InkDock Settings.</description>
     </key>
+    <key name="microphone-key" type="b">
+      <default>false</default>
+      <summary>Microphone key mutes all microphones</summary>
+      <description>Whether InkDock answers the key with the crossed-out microphone, often Fn+F9. If not, or if InkDock is not running, GNOME does.</description>
+    </key>
     <key name="pad-high-first" type="b">
       <default>false</default>
       <summary>7 8 9 on top</summary>
       <description>Whether the number pad starts with 7 8 9 instead of 1 2 3.</description>
+    </key>
+    <key name="number-size" type="s">
+      <choices>
+        <choice value="normal"/>
+        <choice value="large"/>
+        <choice value="very-large"/>
+      </choices>
+      <default>"normal"</default>
+      <summary>Number size</summary>
+      <description>Size of the text on the keys of the number pad. The keys stay as they are.</description>
+    </key>
+    <key name="pad-size" type="s">
+      <choices>
+        <choice value="normal"/>
+        <choice value="large"/>
+      </choices>
+      <default>"normal"</default>
+      <summary>Number pad size</summary>
+      <description>Large is 20 percent larger, or as much as there is room for.</description>
     </key>
     <key name="pad-screen" type="s">
       <choices>

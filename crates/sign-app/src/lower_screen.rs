@@ -24,18 +24,45 @@ pub fn find_lit() -> Option<gdk::Monitor> {
 }
 
 /// The laptop's own main screen, whichever one GNOME calls primary. Not there
-/// when it is off or the lid is closed.
+/// when it is off or the lid is closed. On a laptop that `InkDock` does not know
+/// it is the one that is built in.
 pub fn find_main() -> Option<gdk::Monitor> {
     let monitors = gdk::Display::default()?.monitors();
-    (0..monitors.n_items())
+    let all: Vec<_> = (0..monitors.n_items())
         .filter_map(|i| monitors.item(i).and_downcast::<gdk::Monitor>())
-        .find(|m| match test_value("INKDOCK_TEST_MAIN_SCREEN") {
-            Some(name) => m.connector().as_deref() == Some(name.as_str()),
-            None => {
-                m.manufacturer().as_deref() == Some("SDC")
-                    && m.model().is_some_and(|m| m.eq_ignore_ascii_case("0x4190"))
-            }
-        })
+        .collect();
+    if let Some(name) = test_value("INKDOCK_TEST_MAIN_SCREEN") {
+        return all
+            .into_iter()
+            .find(|m| m.connector().as_deref() == Some(name.as_str()));
+    }
+    let is_known = |m: &&gdk::Monitor| {
+        m.manufacturer().as_deref() == Some("SDC")
+            && m.model().is_some_and(|m| m.eq_ignore_ascii_case("0x4190"))
+    };
+    let is_own = |m: &&gdk::Monitor| {
+        !is_match(m.manufacturer().as_deref(), m.model().as_deref())
+            && m.connector().is_some_and(|c| is_built_in(&c))
+    };
+    let found = all
+        .iter()
+        .find(is_known)
+        .or_else(|| all.iter().find(is_own));
+    found.cloned()
+}
+
+/// Whether a screen on this connector belongs to the laptop, by the same names as
+/// in GNOME.
+fn is_built_in(connector: &str) -> bool {
+    ["eDP", "LVDS", "DSI"]
+        .iter()
+        .any(|kind| connector.starts_with(kind))
+}
+
+/// Any screen that is there. For a window that opens before all others.
+pub fn find_any() -> Option<gdk::Monitor> {
+    let monitors = gdk::Display::default()?.monitors();
+    monitors.item(0).and_downcast()
 }
 
 fn is_dark() -> bool {
@@ -99,6 +126,16 @@ mod tests {
         assert!(looks_dark("203\n", "4\n"));
         // Unreadable files must not hide a working screen.
         assert!(!looks_dark("", ""));
+    }
+
+    #[test]
+    fn knows_the_connectors_inside_a_laptop() {
+        for name in ["eDP-1", "eDP-2", "LVDS-1", "DSI-1"] {
+            assert!(is_built_in(name), "{name}");
+        }
+        for name in ["DP-1", "HDMI-A-1", "DVI-D-1", "VGA-1", "Meta-0", ""] {
+            assert!(!is_built_in(name), "{name}");
+        }
     }
 
     #[test]

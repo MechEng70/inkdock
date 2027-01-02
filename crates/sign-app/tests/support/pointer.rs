@@ -7,6 +7,7 @@ use gtk::{gio, glib, prelude::*};
 
 const BUS: &str = "org.gnome.Mutter.RemoteDesktop";
 const LEFT_BUTTON: i32 = 272;
+const RIGHT_BUTTON: i32 = 273;
 
 pub struct Pointer {
     session: gio::DBusProxy,
@@ -43,7 +44,7 @@ impl Pointer {
         pointer
     }
 
-    fn by(&self, dx: f64, dy: f64) {
+    pub fn by(&self, dx: f64, dy: f64) {
         call(
             &self.session,
             "NotifyPointerMotionRelative",
@@ -76,12 +77,22 @@ impl Pointer {
     }
 
     pub fn button(&self, down: bool) {
+        self.press(LEFT_BUTTON, down);
+    }
+
+    fn press(&self, button: i32, down: bool) {
         call(
             &self.session,
             "NotifyPointerButton",
-            Some(&(LEFT_BUTTON, down).to_variant()),
+            Some(&(button, down).to_variant()),
         );
         super::settle();
+    }
+
+    pub fn right_click(&self, x: f64, y: f64) {
+        self.go(x, y);
+        self.press(RIGHT_BUTTON, true);
+        self.press(RIGHT_BUTTON, false);
     }
 
     pub fn click(&self, x: f64, y: f64) {

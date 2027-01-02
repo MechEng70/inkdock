@@ -173,7 +173,7 @@ pub async fn microphone_on() -> Answer {
         .save(&store::folder().join("microphone.ini"))
         .map_err(|e| e.to_string())?;
     let is_on = async {
-        while microphone.state() != State::On {
+        while !microphone.is_done(true) {
             match snapshots.next().await {
                 Some(Some(inputs)) => drop(microphone.update(inputs)),
                 _ => return false,

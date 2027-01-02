@@ -10,6 +10,7 @@ script=$1 picture=$2
 shift 2
 cd "$(dirname "$0")/../.." || exit 1
 [ "${INKDOCK_LIMITED:-}" = 1 ] || exec scripts/limited.sh "$PWD/tests/manual/session.sh" "$script" "$picture" "$@"
+. tests/desktop/sandbox.sh
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 mkdir -p "$dir/home/data/gnome-shell/extensions" "$dir/home/config/glib-2.0/settings" "$dir/tmp"
@@ -39,14 +40,16 @@ status=$?
 kill %1
 exit "$status"
 I
-timeout --kill-after=5 170 bwrap --dev-bind / / --proc /proc --tmpfs /tmp \
-  --unshare-pid --unshare-net --die-with-parent env -i \
+timeout --kill-after=5 170 "${SANDBOX[@]}" --tmpfs /tmp \
+  --unshare-net env -i "${SOFTWARE[@]}" \
   PATH="$PATH" LANG=en_US.UTF-8 HOME="$dir/home" TMPDIR="$dir/tmp" \
   XDG_RUNTIME_DIR="$dir/run" XDG_CONFIG_HOME="$dir/home/config" \
   XDG_DATA_HOME="$dir/home/data" XDG_CACHE_HOME="$dir/home/cache" \
   GSETTINGS_BACKEND=keyfile GIO_USE_VFS=local \
+  bash "$PWD/tests/desktop/watch.sh" "$dir/chip" \
   dbus-run-session -- bash "$dir/inner.sh" "tests/manual/$script" "$@" 2>"$dir/errors"
 status=$?
+check_chip "$dir/chip" || status=1
 [ -z "${INKDOCK_UI_SHOTS:-}" ] || cp "$dir"/tmp/*.png "$INKDOCK_UI_SHOTS/" 2>/dev/null
 [ "$status" = 0 ] || tail -20 "$dir/errors"
 exit "$status"

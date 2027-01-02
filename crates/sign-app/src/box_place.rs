@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gtk::glib;
+use gtk::{gio, glib, prelude::*};
 
 /// Size of the signing box when nothing is remembered, in millimetres.
 pub const DEFAULT_SIZE: (f64, f64) = (150.0, 55.0);
@@ -158,6 +158,29 @@ impl Memory {
         for (key, value) in KEYS.into_iter().zip(values) {
             file.set_double(screen, key, (value * 100.0).round() / 100.0);
         }
+        self.write(&file)
+    }
+
+    /// Texts stored under a group and a name. An empty list is something else than
+    /// none at all.
+    #[must_use]
+    pub fn list(&self, (group, name): (&str, &str)) -> Option<Vec<String>> {
+        let all = self.read().string_list(group, name).ok()?;
+        Some(all.iter().map(|t| t.as_str().to_owned()).collect())
+    }
+
+    /// Tells when another program writes the file.
+    #[must_use]
+    pub fn watch(&self) -> Option<gio::FileMonitor> {
+        gio::File::for_path(&self.0)
+            .monitor_file(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE)
+            .ok()
+    }
+
+    /// The texts must not have a semicolon, which is what separates them.
+    pub fn save_list(&self, (group, name): (&str, &str), all: &[String]) -> std::io::Result<()> {
+        let file = self.read();
+        file.set_string(group, name, &all.join(";"));
         self.write(&file)
     }
 

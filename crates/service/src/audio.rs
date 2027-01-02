@@ -98,7 +98,9 @@ fn watch(
         let changed = changed.clone();
         move |_, _, _| changed.set(true)
     })));
-    context.subscribe(InterestMaskSet::SOURCE, |_| {});
+    // The server itself changes when another input is in use.
+    context.subscribe(InterestMaskSet::SOURCE | InterestMaskSet::SERVER, |_| {});
+    let used = Rc::new(RefCell::new(None));
 
     loop {
         for m in inbox.try_iter() {
@@ -110,8 +112,16 @@ fn watch(
         if changed.get() && !reading.get() {
             changed.set(false);
             reading.set(true);
+            // Answered before the list.
+            context.introspect().get_server_info({
+                let used = used.clone();
+                move |server| {
+                    let name = server.default_source_name.as_deref().map(str::to_owned);
+                    used.replace(name);
+                }
+            });
             let list = RefCell::new(Vec::new());
-            let (reading, out) = (reading.clone(), out.clone());
+            let (reading, out, used) = (reading.clone(), out.clone(), used.clone());
             context
                 .introspect()
                 .get_source_info_list(move |item| match item {
@@ -121,6 +131,8 @@ fn watch(
                                 index: s.index,
                                 name: s.name.as_deref().unwrap_or_default().to_owned(),
                                 muted: s.mute,
+                                is_used: s.name.is_some()
+                                    && s.name.as_deref() == used.borrow().as_deref(),
                             });
                         }
                     }

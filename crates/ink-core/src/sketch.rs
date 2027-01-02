@@ -28,6 +28,10 @@ pub struct Line {
     pub color: Color,
     /// Filled shapes, see [`Stroke::outline`].
     pub shapes: Vec<Vec<Point>>,
+    /// Along its middle. Shows a line that is too thin for a small picture.
+    pub path: Vec<Point>,
+    /// Width at the lightest pressure.
+    pub least_width: f64,
     pub bounds: Rect,
 }
 
@@ -36,6 +40,8 @@ impl Line {
         Some(Self {
             color: pen.color,
             shapes: stroke.outline(&pen.style),
+            path: stroke.path(&pen.style),
+            least_width: pen.style.min_width,
             bounds: stroke.bounds(&pen.style)?,
         })
     }
@@ -47,7 +53,8 @@ impl Drop for Line {
         for shape in &mut self.shapes {
             shape.fill(Point::default());
         }
-        std::hint::black_box(&mut self.shapes);
+        self.path.fill(Point::default());
+        std::hint::black_box((&mut self.shapes, &mut self.path));
     }
 }
 
@@ -73,7 +80,7 @@ pub struct Sketch {
     past: Vec<Moment>,
     future: Vec<Moment>,
     newest: u64,
-    /// The moment that was sent or saved last.
+    /// The moment that was copied or saved last.
     kept: Option<u64>,
     /// The line being drawn.
     live: Option<(Stroke, Pen)>,
@@ -128,13 +135,13 @@ impl Sketch {
             .reduce(|a, b| a.union(&b))
     }
 
-    /// True if there is ink that was not sent or saved as it is now.
+    /// True if there is ink that was not copied or saved as it is now.
     #[must_use]
     pub fn is_unkept(&self) -> bool {
         !self.is_empty() && self.kept != Some(self.now.number)
     }
 
-    /// The moment `number` was sent or saved.
+    /// The moment `number` was copied or saved.
     pub fn mark_kept(&mut self, number: u64) {
         self.kept = Some(number);
     }
@@ -347,7 +354,7 @@ mod tests {
         line(&mut s, THIN, 50.0);
         assert!(s.is_unkept());
         s.undo();
-        assert!(!s.is_unkept(), "as it was sent");
+        assert!(!s.is_unkept(), "as it was copied");
         s.redo();
         assert!(s.is_unkept());
         s.erase(Point::new(20.0, 0.0), 3.0);

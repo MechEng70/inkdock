@@ -73,7 +73,8 @@ impl Lit {
 }
 
 /// Why InkDock does not switch the lower screen. On most computers this is
-/// normal and not a fault, and everything else works.
+/// normal and not a fault, and everything else works. Another model rules out
+/// its brightness too, see [`may_dim`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reason {
     OtherModel,
@@ -92,7 +93,7 @@ impl Reason {
     pub fn text(self) -> &'static str {
         match self {
             Self::OtherModel => {
-                "InkDock switches the lower screen only on the ASUS UX8402VV. Everything else can still be used."
+                "InkDock switches the lower screen and changes its brightness only on the ASUS UX8402VV. For the main screen, use the brightness in GNOME's own menu. Everything else can still be used."
             }
             Self::OldLinux => {
                 "The lower screen can't be switched with this Linux version. Update to 7.3.4 or newer."
@@ -343,25 +344,32 @@ pub async fn check_and_set_power(sys: &Sys, on: bool) -> Result<(), String> {
     set_power(sys, on).await
 }
 
-/// Sets the brightness through logind, which needs no extra rights.
+/// Whether InkDock may write the brightness now, or why not. The model comes
+/// first, with the same test as in the helper: no other lower screen was tried.
+fn may_dim(sys: &Sys) -> Result<(), &'static str> {
+    if !facts::is_tested_model(&sys.0) {
+        return Err(Reason::OtherModel.text());
+    }
+    // The driver sends the present power value again with every brightness, so
+    // this is only for a screen that is certainly lit.
+    match sys.lit() {
+        Lit::On => Ok(()),
+        Lit::Off => Err("The lower screen is off"),
+        Lit::Absent => Err(Reason::NoScreen.text()),
+        Lit::NotSure => {
+            Err("InkDock can't tell if the lower screen is on, so it leaves the brightness alone")
+        }
+    }
+}
+
+/// Sets the brightness through logind, which needs no extra rights. Nothing else
+/// here writes it.
 pub async fn set_brightness(
     sys: &Sys,
     system_bus: &gio::DBusConnection,
     percent: u32,
 ) -> Result<(), String> {
-    // The driver sends the present power value again with every brightness, so
-    // this is only for a screen that is certainly lit.
-    match sys.lit() {
-        Lit::On => {}
-        Lit::Off => return Err("The lower screen is off".into()),
-        Lit::Absent => return Err(Reason::NoScreen.text().into()),
-        Lit::NotSure => {
-            return Err(
-                "InkDock can't tell if the lower screen is on, so it leaves the brightness alone"
-                    .into(),
-            );
-        }
-    }
+    may_dim(sys)?;
     let raw = sys
         .raw_brightness(percent)
         .ok_or("The brightness could not be read")?;
@@ -500,8 +508,33 @@ pub(crate) mod tests {
         fs::write(dir.path().join("sys/class/dmi/id/board_name"), "UX582\n").unwrap();
         let sys = Sys::at(dir.path());
         assert_eq!(sys.reason(), Some(Reason::OtherModel));
-        // Only switching is ruled out.
+        // Looking is still allowed.
         assert_eq!(sys.lit(), Lit::On);
+        assert_eq!(sys.brightness(), Some(79));
+    }
+
+    #[test]
+    fn only_the_tested_model_may_be_dimmed() {
+        for (board, power, wanted) in [
+            ("UX8402VV\n", "0", Ok(())),
+            ("UX8402VV\n", "4", Err("The lower screen is off")),
+            ("UX8402V\n", "0", Err(Reason::OtherModel.text())),
+            ("UX8402VVA\n", "0", Err(Reason::OtherModel.text())),
+            ("UX582ZW\n", "0", Err(Reason::OtherModel.text())),
+            // The model comes first, whatever the screen does.
+            ("UX582ZW\n", "4", Err(Reason::OtherModel.text())),
+            ("", "0", Err(Reason::OtherModel.text())),
+        ] {
+            let dir = fake(&[("card1-DP-1", BOE)], power, "203");
+            fs::write(dir.path().join("sys/class/dmi/id/board_name"), board).unwrap();
+            assert_eq!(may_dim(&Sys::at(dir.path())), wanted, "{board:?} {power}");
+        }
+        let dir = fake(&[("card1-DP-1", BOE)], "0", "203");
+        fs::remove_file(dir.path().join("sys/class/dmi/id/board_name")).unwrap();
+        assert_eq!(
+            may_dim(&Sys::at(dir.path())),
+            Err(Reason::OtherModel.text())
+        );
     }
 
     #[test]

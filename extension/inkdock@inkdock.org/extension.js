@@ -1,26 +1,43 @@
 // Copyright (C) 2026 MechEng70
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Shows the toolbar while the lower screen is connected, and the icon in the
-// top bar. Connects both to the service and the inkdock command.
+// Shows the toolbar on the lower screen while that is connected, or on the main
+// screen, and the icon in the top bar. Connects both to the service and the
+// inkdock command.
 
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import St from "gi://St";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import { Extension } from "resource:///org/gnome/shell/extensions/extension.js";
+import { chosenIds } from "./buttons.js";
+import { hasScreenPad } from "./computer.js";
 import { health } from "./health.js";
 import { Indicator } from "./indicator.js";
+import { layout, lowerSizes } from "./layout.js";
+import { MainLight } from "./mainlight.js";
+import { Markup } from "./markup.js";
+import { mainSizes } from "./measure.js";
+import { MicKey } from "./mickey.js";
 import { Pad } from "./pad.js";
 import { Program } from "./program.js";
 import { Question } from "./question.js";
-import { LOWER, MAIN, find } from "./screens.js";
+import {
+  LOWER,
+  density,
+  find,
+  hasLower,
+  mainIndex,
+  mayDim,
+} from "./screens.js";
 import { Service } from "./service.js";
-import { Toolbar } from "./toolbar.js";
-import { isWaiting } from "./version.js";
-import { Windows } from "./windows.js";
+import { Toolbar, widthOf } from "./toolbar.js";
+import { isWaiting, shown } from "./version.js";
+import { Wardrobe } from "./wardrobe.js";
+import { Windows, roomFor, watchRoom } from "./windows.js";
 
-const WIDTH = 208;
+// On the lower screen, in points.
+const COLUMN = 88;
 const TAB = 56; // As in stylesheet.css.
 // The service may take this long to start, or to come back by itself.
 const PATIENCE = 6;
@@ -29,6 +46,8 @@ const PATIENCE = 6;
 const LONGER = 3;
 // Turning a camera on takes up to 2 seconds, the lower screen less.
 const LIMIT = 10;
+// The service answers about the microphone within 2 seconds, unless it hangs.
+const SOON = 2500000; // In microseconds.
 const NAMES = {
   camera: "Camera",
   microphone: "Microphone",
@@ -49,27 +68,43 @@ export default class InkDockExtension extends Extension {
     this._aside = null;
     this._isMissing = false;
     this._reason = "";
+    this._late = null; // A message that waits for the end of a copy.
     this._settings = this.getSettings();
     this._settings.connectObject(
       "changed::side",
       () => this._sync(),
       "changed::show-toolbar",
       () => this._sync(),
+      "changed::toolbar-screen",
+      () => this._sync(),
       "changed::auto-hide",
-      () => {
-        this._removeToolbar();
-        this._sync();
-      },
+      () => this._renew(),
+      "changed::auto-hide-main",
+      () => this._renew(),
       "changed::hidden-buttons",
+      () => this._arrange(),
+      "changed::chosen-buttons",
+      () => this._arrange(),
+      "changed::button-places",
       () => this._arrange(),
       "changed::show-icon",
       () => this._syncIcon(),
+      "changed::microphone-key",
+      () => {
+        if (this._syncMicKey()) return;
+        const text = "This GNOME version keeps the microphone key";
+        this._notice("dialog-warning-symbolic", text);
+      },
       this,
     );
+    this._wardrobe = new Wardrobe(this._settings);
     this._windows = new Windows(
       (isOpening) => this._barInTheWay(isOpening),
       (covered) => this._toolbar?.stepAside(covered),
-      () => this._pad?.sync(),
+      () => {
+        this._pad?.sync();
+        this._markup?.sync();
+      },
       () => this._toolbar?.wrote(),
     );
     this._pad = new Pad(
@@ -77,11 +112,39 @@ export default class InkDockExtension extends Extension {
       () => [
         ...(this._place ? [this._place.bar] : []),
         ...this._windows.boxes(),
+        ...(this._markup?.box ? [this._markup.box] : []),
       ],
       () => this._settings.get_string("side"),
       () => this._update(),
+      this._wardrobe,
     );
+    this._markup = new Markup({
+      settings: this._settings,
+      folder: this.dir,
+      getTaken: () => [
+        ...(this._place ? [this._place.bar] : []),
+        ...this._windows.boxes(),
+        ...(this._pad.box ? [this._pad.box] : []),
+      ],
+      getSide: () => this._settings.get_string("side"),
+      getOurs: () => [this._toolbar?.actor, this._pad?.actor],
+      notice: (icon, text) => {
+        this._notice(icon, text);
+        this._keepNotice(icon, text);
+      },
+      onChange: () => {
+        this._update();
+        this._sayLate();
+      },
+      dress: (actor) => this._wardrobe.dress(actor, true),
+    });
+    this._mainLight = new MainLight((isNew) => {
+      if (isNew) this._arrange();
+      this._update();
+    });
     this._service = new Service(() => this._changed());
+    this._micKey = new MicKey(() => this._takeMicKey());
+    this._syncMicKey();
     this._program = new Program(() => {
       this._wait();
       this._sync();
@@ -102,23 +165,32 @@ export default class InkDockExtension extends Extension {
   disable() {
     Main.layoutManager.disconnectObject(this);
     this._settings.disconnectObject(this);
+    this._micKey.stop();
+    this._micKey = null;
     this._stopWaiting();
     for (const timer of this._limits) GLib.source_remove(timer);
     this._limits.clear();
     this._dropNotice();
     this._question?.close();
+    this._late = null;
+    this._markup.destroy();
     this._pad.destroy();
     this._removeToolbar();
     this._indicator?.destroy();
     this._windows.destroy();
+    this._wardrobe.destroy();
     this._service.destroy();
     this._program.destroy();
+    this._mainLight.destroy();
+    this._mainLight = null;
     this._question = null;
     this._program = null;
     this._aside = null;
     this._settings = null;
     this._windows = null;
+    this._wardrobe = null;
     this._pad = null;
+    this._markup = null;
     this._service = null;
     this._last = null;
     this._busy = null;
@@ -127,80 +199,150 @@ export default class InkDockExtension extends Extension {
   // Makes the toolbar fit the screens as they are now. Safe to call often:
   // plugging in one monitor can change the screens several times.
   _sync() {
-    const screen = Main.layoutManager.monitors[find(LOWER)];
+    // Without a lower screen there is nothing to choose.
+    const isOnMain =
+      !hasLower() || this._settings.get_string("toolbar-screen") === "main";
+    const index = isOnMain ? mainIndex() : find(LOWER);
+    const screen = Main.layoutManager.monitors[index];
     const isWanted =
       this._settings.get_boolean("show-toolbar") &&
       !this._program.isTurnedOff();
     if (!screen || !isWanted) {
       this._removeToolbar();
       this._windows.check();
+      this._markup?.sync();
       this._update();
       return;
     }
     const { scale_factor: scale } = St.ThemeContext.get_for_stage(global.stage);
-    const width = WIDTH * scale;
     const isRight = this._settings.get_string("side") === "right";
+    const isAutoHide = this._settings.get_boolean(
+      isOnMain ? "auto-hide-main" : "auto-hide",
+    );
+    // On the other side or screen it is a new one.
+    if (
+      this._place &&
+      (this._place.isRight !== isRight || this._place.isOnMain !== isOnMain)
+    )
+      this._removeToolbar();
+    // Without fractions GNOME counts in real pixels, and `scale` has them all.
+    const real = scale > 1 ? scale : global.display.get_monitor_scale(index);
+    // The lower screen has no top bar, and its toolbar goes over a dock. On the
+    // main screen it fits between them.
+    const most = this._place?.most ?? {};
+    const room = isOnMain
+      ? roomFor(this._toolbar?.actor, index, isAutoHide ? {} : most)
+      : screen;
+    const points = isOnMain
+      ? mainSizes(density(index, scale))
+      : { column: COLUMN, tab: TAB };
+    const width = widthOf(points.column) * scale;
+    const tab = points.tab * scale;
     const bar = {
-      x: isRight ? screen.x + screen.width - width : screen.x,
-      y: screen.y,
+      x: isRight ? room.x + room.width - width : room.x,
+      y: room.y,
       width,
-      height: screen.height,
+      height: room.height,
     };
-    const isAutoHide = this._settings.get_boolean("auto-hide");
-    // On the other side it is a new one.
-    if (this._place && this._place.isRight !== isRight) this._removeToolbar();
     const isNew = !this._toolbar;
     if (isNew) {
       const actions = {
         sign: () => this._do("sign", () => this._service.addSignature()),
         sketch: () => this._do("sketch", () => this._service.sketch()),
         numberPad: () => this._pad.toggle(),
+        markup: () => this._markup.toggle(),
         // Whatever is not on gets turned on, like the inkdock command.
         camera: () => this._switch("camera", this._last?.camera !== "on"),
         microphone: () =>
           this._switch("microphone", this._last?.microphone !== "on"),
-        power: () => this._switch("power", false),
+        power: () =>
+          this._switch("power", isOnMain && this._last?.power === "off"),
         brightness: (percent) => this._setBrightness(percent),
       };
-      this._toolbar = new Toolbar(actions, { isRight, isAutoHide });
+      this._toolbar = new Toolbar(actions, {
+        isRight,
+        isAutoHide,
+        isOnMain,
+        // By the copy of another screen in Markup.
+        isCovered: () =>
+          this._markup.isCopying && (isOnMain || find(LOWER) === mainIndex()),
+        icons: this.dir.get_child("icons"),
+      });
+      this._wardrobe.dress(this._toolbar.actor, isAutoHide);
       this._arrange();
     }
-    this._place = { bar, screen, isRight, isAutoHide };
+    this._place = { bar, screen, isRight, isAutoHide, isOnMain, tab, most };
     const { actor } = this._toolbar;
     if (isNew) {
       // At logout GNOME removes everything on the screen by itself.
+      const stop = isOnMain
+        ? watchRoom(() => {
+            if (this._toolbar?.isInUse) return false;
+            this._sync();
+            return true;
+          })
+        : null;
       actor.connect("destroy", () => {
+        stop?.();
         this._toolbar = null;
         this._place = null;
       });
     }
-    actor.set_position(bar.x, bar.y);
-    actor.set_size(bar.width, bar.height);
+    // GNOME only reserves space that begins at the edge of the screen.
+    const beside = isRight
+      ? screen.x + screen.width - room.x - room.width
+      : room.x - screen.x;
+    const inset = isAutoHide ? 0 : beside;
+    actor.set_position(isRight ? bar.x : bar.x - inset, bar.y);
+    this._toolbar.resize(bar.width, bar.height, scale, real, {
+      sizes: isOnMain
+        ? {
+            gap: Math.floor(points.gap * real),
+            slider: Math.ceil(points.slider * real),
+            full: Math.ceil(points.button * real),
+          }
+        : lowerSizes(real),
+      inset,
+      tab,
+    });
     if (isNew) {
       Main.layoutManager.addChrome(actor, {
         // On top of the windows while it hides by itself, so they never move.
         affectsStruts: !isAutoHide,
         trackFullscreen: true,
       });
+      // GNOME has just asked where it is, before it had a place, and took the
+      // corner of the main screen. A full-screen window there would hide it.
+      actor.visible = !(
+        global.window_group.visible &&
+        Main.layoutManager.monitors[screen.index]?.inFullscreen
+      );
     }
     this._windows.check();
+    this._markup?.sync();
     this._update();
   }
 
   _arrange() {
-    const hidden = this._settings.get_strv("hidden-buttons");
-    // As if the user had hidden it. The menu says why.
-    if (this._reason) hidden.push("screen");
-    this._toolbar?.arrange(hidden);
+    const none = [];
+    if (!hasLower()) none.push("screen");
+    if (!this._light().isThere) none.push("brightness");
+    const shown = chosenIds(
+      this._settings.get_strv("hidden-buttons"),
+      this._settings.get_strv("chosen-buttons"),
+    ).filter((id) => !none.includes(id));
+    const places = this._settings.get_value("button-places").deepUnpack();
+    // The menu says why Screen is not there.
+    const missing = this._reason ? ["screen"] : [];
+    this._toolbar?.arrange(layout(shown, places), missing);
   }
 
   _barInTheWay(isOpening) {
     if (!this._place?.isAutoHide) return this._place;
     if (!isOpening) return null;
-    const { bar, screen, isRight } = this._place;
-    const width = TAB * (bar.width / WIDTH);
+    const { bar, screen, isRight, tab: width } = this._place;
     const x = isRight ? bar.x + bar.width - width : bar.x;
-    return { bar: { ...bar, x, width }, screen };
+    return { bar: { ...bar, x, width }, screen, isRight };
   }
 
   // For the toolbar and the menu alike. `on` is what is wanted.
@@ -227,6 +369,28 @@ export default class InkDockExtension extends Extension {
     );
   }
 
+  // False if the key can't be had.
+  _syncMicKey() {
+    if (this._settings.get_boolean("microphone-key"))
+      return this._micKey.start();
+    this._micKey.stop();
+    return true;
+  }
+
+  // At every press of the microphone key. False leaves it to GNOME, so that the
+  // key always does something, also while the service hangs. A second press right
+  // after the first is ignored, as on the button: GNOME would turn only one
+  // microphone on or off, in the middle of InkDock's work on all of them.
+  _takeMicKey() {
+    const now = this._last?.microphone;
+    if (now !== "on" && now !== "off") return false;
+    const waited = this._service.microphoneWaits();
+    if (waited > SOON) return false;
+    if (waited > 0 || this._busy.has("microphone")) return true;
+    this._switch("microphone", now !== "on");
+    return true;
+  }
+
   // The answer of `work`, or `tooLate` if there is none in time.
   _inTime(work, tooLate) {
     const limits = this._limits;
@@ -248,6 +412,26 @@ export default class InkDockExtension extends Extension {
     });
   }
 
+  _renew() {
+    this._removeToolbar();
+    this._sync();
+  }
+
+  // The brightness that the sliders show, whether they can change it, and whether
+  // there are any: that of the lower screen, or of the main one if there is no other.
+  _light() {
+    if (!mayDim()) return { isThere: false, canDim: false, percent: null };
+    if (hasLower())
+      return {
+        isThere: true,
+        canDim: this._last?.power === "on",
+        percent: this._last?.brightness ?? null,
+      };
+    const percent = this._mainLight?.percent ?? null;
+    const isThere = percent !== null;
+    return { isThere, canDim: isThere, percent };
+  }
+
   // Nothing stays behind: the reserved space goes with it.
   _removeToolbar() {
     this._toolbar?.destroy();
@@ -260,7 +444,7 @@ export default class InkDockExtension extends Extension {
     } else if (!this._indicator) {
       this._indicator = new Indicator(
         this.dir.get_child("icons"),
-        this.metadata["version-name"],
+        shown(this.metadata),
         {
           opened: () => {
             this._service.refresh();
@@ -270,6 +454,7 @@ export default class InkDockExtension extends Extension {
           sign: () => this._do("sign", () => this._service.addSignature()),
           sketch: () => this._do("sketch", () => this._service.sketch()),
           numberPad: () => this._pad.toggle(),
+          markup: () => this._markup.toggle(),
           toolbar: () =>
             this._settings.set_boolean(
               "show-toolbar",
@@ -304,7 +489,18 @@ export default class InkDockExtension extends Extension {
       this._reason = reason;
       this._arrange();
     }
-    this._toolbar?.update(this._last, this._busy, this._pad?.isOpen ?? false);
+    const markup = {
+      isOn: this._markup?.isOn ?? false,
+      problem: this._markup?.problem ?? "",
+    };
+    const light = this._light();
+    this._toolbar?.update(
+      this._last,
+      this._busy,
+      this._pad?.isOpen ?? false,
+      markup,
+      light,
+    );
     const isTurnedOff = this._program.isTurnedOff();
     this._indicator?.update(
       health({
@@ -320,11 +516,19 @@ export default class InkDockExtension extends Extension {
         power:
           (this._last ?? this._aside)?.power ??
           (find(LOWER) >= 0 ? "on" : "off"),
-        reason: this._reason,
+        // Where there never was one, there is nothing to explain.
+        reason: hasLower() || hasScreenPad() ? this._reason : "",
         // A dark one that InkDock can light is only away for now.
-        isScreenMissing: find(LOWER) < 0 && this._reason !== "",
+        isScreenMissing:
+          hasLower() &&
+          find(LOWER) < 0 &&
+          this._reason !== "" &&
+          this._settings.get_string("toolbar-screen") === "lower",
+        isAlone: !hasLower(),
+        light,
         state: this._last,
         hasPad: this._pad?.isOpen ?? false,
+        markup,
         isUpdated: this._isUpdated ?? false,
         busy: this._busy,
       },
@@ -348,7 +552,7 @@ export default class InkDockExtension extends Extension {
       try {
         const [, bytes] = file.load_contents_finish(result);
         const text = new TextDecoder().decode(bytes);
-        this._isUpdated = isWaiting(text, this.metadata["version-name"]);
+        this._isUpdated = isWaiting(text, this.metadata);
       } catch {
         // Being replaced or removed right now.
         this._isUpdated = false;
@@ -446,8 +650,10 @@ export default class InkDockExtension extends Extension {
       else if (now.power === "off") {
         // The key can't bring it back if InkDock may not switch it.
         const text = now.reason ? "Screen off" : SCREEN_OFF;
-        this._notice("video-display-symbolic", text);
-        this._keepNotice("video-display-symbolic", text);
+        // The copy is on one screen and the other one is dark now, so nobody
+        // would see it. Markup ends as soon as GNOME notices that.
+        if (this._markup?.isCopying) this._late = text;
+        else this._sayScreen(text);
       }
     }
     // The slider shows its own changes.
@@ -462,6 +668,19 @@ export default class InkDockExtension extends Extension {
         );
       this._sent = null;
     }
+  }
+
+  _sayScreen(text) {
+    this._notice("video-display-symbolic", text);
+    this._keepNotice("video-display-symbolic", text);
+  }
+
+  // What nobody could see while Markup had its copy.
+  _sayLate() {
+    if (!this._late || this._markup?.isCopying) return;
+    const text = this._late;
+    this._late = null;
+    if (this._last?.power !== "on") this._sayScreen(text);
   }
 
   // Only states that last. A camera plugged in while off is off again a moment
@@ -511,8 +730,15 @@ export default class InkDockExtension extends Extension {
   }
 
   _show(icon, text, level) {
-    const main = find(MAIN);
-    const index = main >= 0 ? main : Main.layoutManager.primaryIndex;
+    const lower = find(LOWER);
+    // Under the copy of another screen nobody would see it. If that leaves no
+    // screen of the laptop, only the panel of Markup is left for it.
+    const isCopying = this._markup?.isCopying ?? false;
+    if (isCopying && (lower < 0 || lower === mainIndex())) {
+      this._markup.say(text);
+      return;
+    }
+    const index = isCopying ? lower : mainIndex();
     if (index < 0 || index >= Main.layoutManager.monitors.length) return;
     Main.osdWindowManager.showOne(index, Gio.ThemedIcon.new(icon), text, level);
   }
@@ -523,8 +749,14 @@ export default class InkDockExtension extends Extension {
     if (this._busy.has(name)) return;
     const busy = this._busy;
     busy.set(name, wanted);
-    this._update();
-    const problem = await request();
+    let problem;
+    try {
+      this._update();
+      problem = await request();
+    } catch (e) {
+      console.error(`InkDock: ${e.message}`);
+      problem = "InkDock made a mistake. Try again";
+    }
     busy.delete(name);
     // Turned off, or off and on again, in the meantime.
     if (this._busy !== busy) return;
@@ -534,6 +766,11 @@ export default class InkDockExtension extends Extension {
 
   // A moving finger gives many values. Only the newest one is sent next.
   _setBrightness(percent) {
+    if (!mayDim()) return;
+    if (!hasLower()) {
+      this._mainLight.set(percent);
+      return;
+    }
     this._wanted = percent;
     this._do("brightness", async () => {
       let problem = null;

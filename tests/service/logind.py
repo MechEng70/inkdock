@@ -18,6 +18,9 @@ def call(_bus, _who, _path, _interface, _method, args, answer):
     kind, name, value = args.unpack()
     with open(f"/sys/class/{kind}/{name}/brightness", "w") as f:
         f.write(f"{value}\n")
+    # Every request, also one that changes nothing.
+    with open("/tmp/lights", "a") as f:
+        f.write(f"{value}\n")
     answer.return_value(None)
 
 

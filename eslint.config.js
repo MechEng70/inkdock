@@ -15,6 +15,7 @@ export default [
         global: "readonly",
         console: "readonly",
         TextDecoder: "readonly",
+        TextEncoder: "readonly",
       },
     },
   },

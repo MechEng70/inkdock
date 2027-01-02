@@ -5,7 +5,8 @@
 //!
 //! Content that leaves a graphics state open would move or hide anything drawn
 //! after it. When this check says no, ink is attached as an annotation instead,
-//! which page content cannot affect. So a wrong "no" is harmless.
+//! which page content cannot affect. So a wrong "no" does not hurt the ink, but
+//! then no field on the page can be flattened.
 
 /// True when every save, text block and marked section is closed.
 pub(crate) fn is_balanced(content: &[u8]) -> bool {
@@ -29,6 +30,92 @@ pub(crate) fn is_balanced(content: &[u8]) -> bool {
         }
     }
     depth.0 == [0; 3]
+}
+
+/// Every command that page content can have.
+const COMMANDS: &[&[u8]] = &[
+    b"b", b"B", b"b*", b"B*", b"BDC", b"BI", b"BMC", b"BT", b"BX", b"c", b"cm", b"CS", b"cs", b"d",
+    b"d0", b"d1", b"Do", b"DP", b"EI", b"EMC", b"ET", b"EX", b"f", b"F", b"f*", b"G", b"g", b"gs",
+    b"h", b"i", b"ID", b"j", b"J", b"K", b"k", b"l", b"m", b"M", b"MP", b"n", b"q", b"Q", b"re",
+    b"RG", b"rg", b"ri", b"s", b"S", b"SC", b"sc", b"SCN", b"scn", b"sh", b"T*", b"Tc", b"Td",
+    b"TD", b"Tf", b"Tj", b"TJ", b"TL", b"Tm", b"Tr", b"Ts", b"Tw", b"Tz", b"v", b"w", b"W", b"W*",
+    b"y", b"'", b"\"",
+];
+
+/// True when the content does not stop in the middle of something, and has no
+/// fault at which some programs stop reading. An open text, list or dictionary
+/// would swallow whatever is added after it. What programs do after a shape
+/// that is never drawn is not certain.
+pub(crate) fn is_closed(content: &[u8]) -> bool {
+    let mut open: Vec<u8> = Vec::new();
+    let mut last: Option<&[u8]> = None;
+    let mut has_shape = false;
+    // Between BX and EX, unknown commands are allowed.
+    let mut knows_all = true;
+    let mut rest = content;
+    while let Some((token, after)) = next_token(rest) {
+        rest = after;
+        if token[0] == b'%' {
+            // Ends with the line, and a new line comes before what is added.
+            continue;
+        }
+        last = Some(token);
+        match token {
+            b"<<" => open.push(b'>'),
+            b"[" => open.push(b']'),
+            b"{" => open.push(b'}'),
+            b"]" | b"}" | b">>" => {
+                if open.pop() != Some(token[0]) {
+                    return false;
+                }
+            }
+            b")" | b">" => return false,
+            [b'(', ..] if !has_end(token) => return false,
+            [b'<', ..] if !token.ends_with(b">") => return false,
+            b"m" | b"re" => has_shape = true,
+            b"b" | b"b*" | b"B" | b"B*" | b"f" | b"F" | b"f*" | b"s" | b"S" | b"n" => {
+                has_shape = false;
+            }
+            b"BX" => knows_all = false,
+            b"EX" => knows_all = true,
+            b"true" | b"false" | b"null" => {}
+            // Some programs take "QQ" for two commands, others for none.
+            [b'A'..=b'Z' | b'a'..=b'z' | b'\'' | b'"', ..]
+                if knows_all && !COMMANDS.contains(&token) =>
+            {
+                return false;
+            }
+            [b'0'..=b'9' | b'.' | b'+' | b'-', ..] if !is_number(token) => return false,
+            _ => {}
+        }
+    }
+    open.is_empty() && !has_shape && last.is_none_or(|l| COMMANDS.contains(&l))
+}
+
+/// Takes odd signs too, such as "--5", because programs do.
+fn is_number(word: &[u8]) -> bool {
+    word.iter()
+        .all(|b| matches!(b, b'0'..=b'9' | b'.' | b'+' | b'-'))
+        && word.iter().filter(|b| **b == b'.').count() < 2
+}
+
+/// True if the round bracket that opens the text is closed again.
+fn has_end(text: &[u8]) -> bool {
+    let (mut depth, mut bytes) = (0_usize, text.iter());
+    while let Some(b) = bytes.next() {
+        match b {
+            b'\\' => {
+                bytes.next();
+            }
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 {
+            return true;
+        }
+    }
+    false
 }
 
 #[derive(Default)]
@@ -73,6 +160,7 @@ pub(crate) fn next_token(input: &[u8]) -> Option<(&[u8], &[u8])> {
             .position(|b| matches!(b, b'\r' | b'\n'))
             .unwrap_or(input.len()),
         b'<' if input.get(1) == Some(&b'<') => 2,
+        b'>' if input.get(1) == Some(&b'>') => 2,
         b'<' => input
             .iter()
             .position(|&b| b == b'>')
@@ -179,7 +267,56 @@ fn string_len(input: &[u8]) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_balanced, shown_text};
+    use super::{is_balanced, is_closed, shown_text};
+
+    #[test]
+    fn finds_what_is_left_open() {
+        for good in [
+            "",
+            "q (a(b)c\\)) Tj [ (x) 3 <41> ] TJ Q",
+            "/P << /A [1 2] /B << >> >> BDC EMC % (open",
+            "1 2 m 3 4 l S",
+            "1 2 3 4 re W n",
+            "% only a remark",
+            "(a) '",
+            "/P << /A true /B null /C << /D <41>>>>> BDC EMC",
+            "BX 1 new EX",
+            "-.5 +3 --5 12-3 0. re f",
+        ] {
+            assert!(is_closed(good.as_bytes()), "{good}");
+        }
+        let bad = [
+            "(abc",
+            "(a\\)",
+            "(a(b)",
+            "[ (a) 3",
+            "<< /A 1",
+            "<< /A 1 >",
+            "<41",
+            "<",
+            "{ 1",
+            "]",
+            "(a)) Tj",
+            "/P << /A 1 > > BDC EMC",
+            "q QQ Q",
+            "BX 1 new EX q QQ Q",
+            "1 g > 0 g",
+            "..5 w",
+            "1 2m 3 4l 1 g",
+            "()",
+            "1 0 0",
+            "1 0 0 r",
+            "1 2 m 3 4 l",
+            "1 2 3 4 re W",
+            ">>",
+            "[ << ] >>",
+        ];
+        let wrong: Vec<&str> = bad
+            .into_iter()
+            .filter(|b| is_closed(b.as_bytes()))
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:?}");
+    }
 
     #[test]
     fn reads_the_text_that_is_drawn() {

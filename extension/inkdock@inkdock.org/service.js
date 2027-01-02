@@ -8,6 +8,7 @@ import GLib from "gi://GLib";
 
 const SERVICE = "org.inkdock.Service";
 const SERVICE_PATH = "/org/inkdock/Service";
+const NO_LIMIT = GLib.MAXINT32;
 const SIGN = "org.inkdock.Sign";
 const SIGN_PATH = "/org/inkdock/Sign";
 
@@ -16,6 +17,7 @@ export class Service {
   // or stops.
   constructor(onChange) {
     this._cancel = new Gio.Cancellable();
+    this._unanswered = []; // When each was asked.
     this._onChange = onChange;
     Gio.DBusProxy.new(
       Gio.DBus.session,
@@ -102,8 +104,22 @@ export class Service {
     return this._call("SetCamera", "(b)", on);
   }
 
-  setMicrophone(on) {
-    return this._call("SetMicrophone", "(b)", on);
+  // Without a time limit, so that this ends only when the service has answered or
+  // is gone. Until then the microphone key is GNOME's.
+  async setMicrophone(on) {
+    const since = GLib.get_monotonic_time();
+    this._unanswered.push(since);
+    try {
+      return await this._call("SetMicrophone", "(b)", on, NO_LIMIT);
+    } finally {
+      this._unanswered.splice(this._unanswered.indexOf(since), 1);
+    }
+  }
+
+  // How long the oldest request has been waiting, in microseconds. 0 if none is.
+  microphoneWaits() {
+    const [since] = this._unanswered;
+    return since ? Math.max(GLib.get_monotonic_time() - since, 1) : 0;
   }
 
   setPower(on) {
@@ -114,12 +130,13 @@ export class Service {
     return this._call("SetBrightness", "(u)", percent);
   }
 
-  _call(method, type, value) {
+  _call(method, type, value, limit = -1) {
     return call(
       [SERVICE, SERVICE_PATH, SERVICE, method],
       new GLib.Variant(type, [value]),
       Gio.DBusCallFlags.NO_AUTO_START,
       this._cancel,
+      limit,
     );
   }
 
@@ -146,7 +163,7 @@ export class Service {
 }
 
 // Resolves to nothing, or to a text for the user if it did not work.
-function call([name, path, type, method], value, flags, cancel) {
+function call([name, path, type, method], value, flags, cancel, limit = -1) {
   return new Promise((resolve) => {
     Gio.DBus.session.call(
       name,
@@ -156,7 +173,7 @@ function call([name, path, type, method], value, flags, cancel) {
       value,
       null,
       flags,
-      -1,
+      limit,
       cancel,
       (bus, result) => {
         try {

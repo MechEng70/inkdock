@@ -15,12 +15,23 @@ pub const APP_ID: &str = "org.inkdock.Sign";
 /// Controls must be easy to hit with a finger or a pen. The shade behind the
 /// pages makes their edges visible.
 const CSS: &str = "button, entry { min-height: 44px; } button { min-width: 44px; }
-    .pages { background-color: alpha(currentColor, 0.1); }";
+    .pages { background-color: alpha(currentColor, 0.1); }
+    button.picture { padding: 0; }
+    .pdf-bar button.chosen { background: alpha(@accent_bg_color, 0.25); \
+        box-shadow: inset 0 0 0 3px @accent_bg_color; }
+    .button-name { padding: 6px 12px; border-radius: 8px; }
+    .pdf-panel { background: #ffffff; color: #1c1c24; padding: 8px; \
+        border: 2px solid #5a5a68; border-radius: 12px; }
+    .pdf-panel button { padding: 4px; }
+    .pdf-panel button.chosen { background: #cfe0ff; box-shadow: inset 0 0 0 3px #1a4fc4; }
+    .pdf-panel .color-picker { background: #ffffff; }
+    .pdf-panel .color-hint { font-size: 0.75em; }";
 
-const ACCELS: [(&str, &[&str]); 9] = [
+const ACCELS: [(&str, &[&str]); 10] = [
     ("win.open", &["<Ctrl>o"]),
     ("win.save", &["<Ctrl>s"]),
     ("win.undo", &["<Ctrl>z"]),
+    ("win.redo", &["<Ctrl><Shift>z", "<Ctrl>y"]),
     (
         "win.zoom-in",
         &["<Ctrl>plus", "<Ctrl>equal", "<Ctrl>KP_Add"],
@@ -49,12 +60,13 @@ pub fn build_app() -> adw::Application {
         for (action, accels) in ACCELS {
             app.set_accels_for_action(action, accels);
         }
-        // Also reachable over D-Bus, which is how the toolbar starts signing.
+        // Also reachable over D-Bus. The button PDF of the toolbar sends this. The
+        // name is from when it started a signature, and older extensions know it.
         let sign = gio::SimpleAction::new("add-signature", None);
         let weak = app.downgrade();
         sign.connect_activate(move |_, _| {
             if let Some(app) = weak.upgrade() {
-                add_signature(&app);
+                show_pdf(&app);
             }
         });
         app.add_action(&sign);
@@ -118,18 +130,18 @@ pub fn sign_windows(app: &adw::Application) -> Vec<SignWindow> {
         .collect()
 }
 
-/// Starts a signature in the window used last, or asks for a file first.
-pub fn add_signature(app: &adw::Application) {
+/// Shows the PDF used last as it is, or asks for a file if none is open.
+pub fn show_pdf(app: &adw::Application) {
     // The list starts with the window that had the focus last.
     let windows = sign_windows(app);
     let window = windows
         .iter()
-        .find(|w| w.document().is_some())
+        .find(|w| !w.is_empty())
         .or(windows.first())
         .cloned()
         .unwrap_or_else(|| SignWindow::new(app));
     window.present();
-    window.add_signature();
+    window.ask_for_file();
 }
 
 /// An empty window if there is one, otherwise a new one.

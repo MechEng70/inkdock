@@ -2,8 +2,10 @@
 # Copyright (C) 2026 MechEng70
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The public documents: every link leads to a file and a heading that exist,
-# nothing is left to decide, and nothing points to a file that stays private.
+# The public documents: every link leads to a file and a heading that exist, also
+# where a program or a script names a heading, the README stays short,
+# nothing is left to decide, nothing points to a file that stays private, and no
+# picture holds hidden text, such as the time it was made.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 private=$(sed -n "s/^left_out='\(.*\)'$/\1/p" scripts/publish-scan.sh)
@@ -51,6 +53,26 @@ for f in files:
             bad.append(f"{f}: {link} leads nowhere")
         elif heading and heading not in headings(target):
             bad.append(f"{f}: {link} has no such heading")
+# Where a script, a program or a form sends somebody to a heading.
+named = 0
+for f in files:
+    if f in scan or not f.endswith((".sh", ".rs", ".js", ".yml")):
+        continue
+    text = open(f).read().replace("\\\"", "\"")
+    for heading, page in re.findall(r"\"([^\"\n]+)\" in (the README|docs/[\w-]+\.md)", text):
+        named += 1
+        target = "README.md" if page == "the README" else page
+        slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+        if target not in files or slug not in headings(target):
+            bad.append(f"{f}: {page} has no heading {heading}")
+if named < 3:
+    bad.append(f"only {named} named headings found")
+length = open("README.md").read().count("\n")
+if length > 125:
+    bad.append(f"README.md has {length} lines, more than 125")
+for f in files:
+    if f.endswith(".png") and re.search(rb"tEXt|zTXt|iTXt|eXIf", open(f, "rb").read()):
+        bad.append(f"{f}: a picture with hidden text")
 if count < 10:
     bad.append(f"only {count} links found")
 for line in bad:
